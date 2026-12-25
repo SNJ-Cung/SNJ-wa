@@ -56,10 +56,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.5.0 (Latest)" \
-              --notes "Pembaruan v1.5.0: mengisolasi profil Slot 2 dengan WebView Multi-Profile agar layar atas & bawah dapat dibuka bersamaan tanpa peringatan 'WhatsApp sedang terbuka di jendela lain' (mendukung nomor yang sama sebagai perangkat tertaut)."
+              --title "DuaWA Android APK v1.6.0 (Latest)" \
+              --notes "Pembaruan v1.6.0: menambahkan tombol mulai ulang (reload) mengambang yang ringkas di sudut kanan atas masing-masing layar split WhatsApp agar tiap slot dapat dimuat ulang terpisah."
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.5.0 (Latest)" \
-              --notes "Pembaruan v1.5.0: mengisolasi profil Slot 2 dengan WebView Multi-Profile agar layar atas & bawah dapat dibuka bersamaan tanpa peringatan 'WhatsApp sedang terbuka di jendela lain' (mendukung nomor yang sama sebagai perangkat tertaut)."
+              --title "DuaWA Android APK v1.6.0 (Latest)" \
+              --notes "Pembaruan v1.6.0: menambahkan tombol mulai ulang (reload) mengambang yang ringkas di sudut kanan atas masing-masing layar split WhatsApp agar tiap slot dapat dimuat ulang terpisah."
           fi

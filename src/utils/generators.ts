@@ -806,6 +806,32 @@ android.nonTransitiveRClass=true
 </vector>
 `;
 
+  const androidReloadIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17.65,6.35A7.958,7.958 0,0 0,12 4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08A5.99,5.99 0,0 1,12 18c-3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
+</vector>
+`;
+
+  const androidReloadBgXml = `<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#40FFFFFF">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#B81F2C34" />
+            <stroke
+                android:width="1dp"
+                android:color="#44FFFFFF" />
+        </shape>
+    </item>
+</ripple>
+`;
+
   const androidBuildGradle = `plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -908,11 +934,16 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -974,9 +1005,9 @@ class MainActivity : AppCompatActivity() {
         }
         webSlot2 = createSlotWebView(slotId = 2)
 
-        webContainer.addView(webSlot1)
+        webContainer.addView(createSlotContainer(slotId = 1, webView = webSlot1))
         webContainer.addView(divider)
-        webContainer.addView(webSlot2)
+        webContainer.addView(createSlotContainer(slotId = 2, webView = webSlot2))
 
         // Muat kedua slot bersamaan karena profil penyimpanannya sudah terpisah
         webSlot1.loadUrl(waUrl)
@@ -987,6 +1018,50 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         CookieManager.getInstance().flush()
         slot2CookieManager?.flush()
+    }
+
+    private fun createSlotContainer(slotId: Int, webView: WebView): FrameLayout {
+        val density = resources.displayMetrics.density
+        val buttonSize = (34 * density).toInt()
+        val buttonMargin = (10 * density).toInt()
+        val buttonPadding = (7 * density).toInt()
+
+        val container = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+
+        val reloadButton = ImageButton(this).apply {
+            layoutParams = FrameLayout.LayoutParams(buttonSize, buttonSize).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = buttonMargin
+                marginEnd = buttonMargin
+            }
+            setImageResource(R.drawable.ic_reload)
+            setBackgroundResource(R.drawable.bg_reload_button)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
+            alpha = 0.85f
+            elevation = 4 * density
+            contentDescription = "Mulai ulang layar $slotId"
+            setOnClickListener { view ->
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                view.animate().cancel()
+                view.animate().rotationBy(360f).setDuration(420).start()
+                if (webView.url.isNullOrBlank()) {
+                    webView.loadUrl(waUrl)
+                } else {
+                    webView.reload()
+                }
+            }
+        }
+
+        container.addView(webView)
+        container.addView(reloadButton)
+        return container
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -1006,10 +1081,9 @@ class MainActivity : AppCompatActivity() {
         activeCookieManager.setAcceptCookie(true)
         activeCookieManager.setAcceptThirdPartyCookies(webView, true)
 
-        webView.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            0,
-            1f
+        webView.layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
         )
 
         webView.setInitialScale(0)
@@ -1423,6 +1497,22 @@ Folder \`android/\` ini sudah lengkap dan siap dibangun menjadi file **\`.apk\`*
         language: 'xml',
         description: 'Ikon vektor aplikasi DuaWA untuk layar utama Android.',
         content: androidLauncherIconXml,
+      },
+      {
+        path: 'android/app/src/main/res/drawable/ic_reload.xml',
+        name: 'ic_reload.xml',
+        group: 'android',
+        language: 'xml',
+        description: 'Ikon vektor mulai ulang untuk tombol refresh di tiap layar.',
+        content: androidReloadIconXml,
+      },
+      {
+        path: 'android/app/src/main/res/drawable/bg_reload_button.xml',
+        name: 'bg_reload_button.xml',
+        group: 'android',
+        language: 'xml',
+        description: 'Latar tombol bulat semi-transparan untuk tombol mulai ulang.',
+        content: androidReloadBgXml,
       },
       {
         path: 'android/app/build.gradle.kts',

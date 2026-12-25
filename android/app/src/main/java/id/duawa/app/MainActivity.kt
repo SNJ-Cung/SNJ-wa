@@ -10,11 +10,16 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -76,9 +81,9 @@ class MainActivity : AppCompatActivity() {
         }
         webSlot2 = createSlotWebView(slotId = 2)
 
-        webContainer.addView(webSlot1)
+        webContainer.addView(createSlotContainer(slotId = 1, webView = webSlot1))
         webContainer.addView(divider)
-        webContainer.addView(webSlot2)
+        webContainer.addView(createSlotContainer(slotId = 2, webView = webSlot2))
 
         // Muat kedua slot bersamaan karena profil penyimpanannya sudah terpisah
         webSlot1.loadUrl(waUrl)
@@ -89,6 +94,50 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         CookieManager.getInstance().flush()
         slot2CookieManager?.flush()
+    }
+
+    private fun createSlotContainer(slotId: Int, webView: WebView): FrameLayout {
+        val density = resources.displayMetrics.density
+        val buttonSize = (34 * density).toInt()
+        val buttonMargin = (10 * density).toInt()
+        val buttonPadding = (7 * density).toInt()
+
+        val container = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+
+        val reloadButton = ImageButton(this).apply {
+            layoutParams = FrameLayout.LayoutParams(buttonSize, buttonSize).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = buttonMargin
+                marginEnd = buttonMargin
+            }
+            setImageResource(R.drawable.ic_reload)
+            setBackgroundResource(R.drawable.bg_reload_button)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
+            alpha = 0.85f
+            elevation = 4 * density
+            contentDescription = "Mulai ulang layar $slotId"
+            setOnClickListener { view ->
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                view.animate().cancel()
+                view.animate().rotationBy(360f).setDuration(420).start()
+                if (webView.url.isNullOrBlank()) {
+                    webView.loadUrl(waUrl)
+                } else {
+                    webView.reload()
+                }
+            }
+        }
+
+        container.addView(webView)
+        container.addView(reloadButton)
+        return container
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -108,10 +157,9 @@ class MainActivity : AppCompatActivity() {
         activeCookieManager.setAcceptCookie(true)
         activeCookieManager.setAcceptThirdPartyCookies(webView, true)
 
-        webView.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            0,
-            1f
+        webView.layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
         )
 
         webView.setInitialScale(0)
