@@ -1403,6 +1403,35 @@ jobs:
           gradle-version: '8.14.9'
           cache-provider: basic
 
+      - name: Cache Debug Keystore
+        uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: duawa-debug-keystore-v1
+
+      - name: Prepare Persistent Debug Keystore
+        env:
+          KEYSTORE_B64: \${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Menggunakan debug keystore permanen dari GitHub Secret."
+          elif [ -f ~/.android/debug.keystore ]; then
+            echo "Menggunakan ulang debug keystore dari cache."
+          else
+            keytool -genkeypair -v \\
+              -keystore ~/.android/debug.keystore \\
+              -storepass android \\
+              -alias androiddebugkey \\
+              -keypass android \\
+              -keyalg RSA \\
+              -keysize 2048 \\
+              -validity 10000 \\
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Debug keystore baru dibuat dan akan disimpan ke cache untuk build berikutnya."
+          fi
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
