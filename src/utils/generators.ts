@@ -1317,7 +1317,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '8.14.9'
           cache-provider: basic
 
       - name: Build Debug APK
