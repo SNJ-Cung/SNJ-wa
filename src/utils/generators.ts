@@ -1382,6 +1382,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -1394,6 +1396,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -1402,13 +1406,27 @@ jobs:
           cache-provider: basic
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v6
         with:
           name: ${safeName}-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ${safeName}-debug.apk
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest ${safeName}-debug.apk --clobber
+          else
+            gh release create latest ${safeName}-debug.apk \\
+              --title "${config.appName} Android APK (Latest)" \\
+              --notes "Unduh file ${safeName}-debug.apk di bawah untuk langsung dipasang di HP Android."
+          fi
 `;
 
   const androidGuideMd = `# Panduan Build APK — ${config.appName}

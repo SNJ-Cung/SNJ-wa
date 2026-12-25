@@ -11,6 +11,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android
@@ -26,6 +28,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -34,10 +38,25 @@ jobs:
           cache-provider: basic
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v6
         with:
           name: DuaWA-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DuaWA-debug.apk
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest DuaWA-debug.apk --clobber
+          else
+            gh release create latest DuaWA-debug.apk \
+              --title "DuaWA Android APK (Latest)" \
+              --notes "Unduh file DuaWA-debug.apk di bawah untuk langsung dipasang di HP Android."
+          fi
