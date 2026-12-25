@@ -881,19 +881,21 @@ dependencies {
 
   const androidLayoutXml = `<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F6F7F8">
+    android:background="#FFFFFF">
 
     <LinearLayout
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:background="#FFFFFF"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp">
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
 
         <Button
             android:id="@+id/btnSlot1"
@@ -901,6 +903,11 @@ dependencies {
             android:layout_height="34dp"
             android:layout_weight="1"
             android:backgroundTint="#0F7A53"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="${escapeXml(config.slot1Label)}"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
@@ -910,9 +917,14 @@ dependencies {
             android:id="@+id/btnSlot2"
             android:layout_width="0dp"
             android:layout_height="34dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="5dp"
             android:layout_weight="1"
             android:backgroundTint="#E2E6EA"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:text="${escapeXml(config.slot2Label)}"
             android:textAllCaps="false"
             android:textColor="#111820"
@@ -922,41 +934,48 @@ dependencies {
             android:id="@+id/btnSplit"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="5dp"
             android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="Split"
             android:textAllCaps="false"
             android:textColor="#111820"
             android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnFullscreen"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="5dp"
+            android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="Full"
+            android:textAllCaps="false"
+            android:textColor="#111820"
+            android:textSize="11sp" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E2E6EA" />
 
     <LinearLayout
         android:id="@+id/webContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:background="#F6F7F8"
+        android:orientation="horizontal" />
 
-        <WebView
-            android:id="@+id/webSlot1"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-
-        <View
-            android:id="@+id/divider"
-            android:layout_width="1dp"
-            android:layout_height="match_parent"
-            android:background="#E2E6EA"
-            android:visibility="gone" />
-
-        <WebView
-            android:id="@+id/webSlot2"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:visibility="gone" />
-    </LinearLayout>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E2E6EA" />
 
     <!-- Bar salin cepat reaksi emot (ceklis & silang di depan) -->
     <HorizontalScrollView
@@ -989,9 +1008,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -1002,61 +1024,234 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * ${config.appName} Android — Membuka 2 sesi WhatsApp Web terpisah menggunakan
- * AndroidX WebKit Multi-Profile (wa_slot_1 & wa_slot_2) sehingga 1 nomor yang
- * sama dapat ditautkan 2 kali dengan notifikasi real-time.
+ * ${config.appName} Android — Menggunakan satu penyimpanan sesi WebView bersama sehingga
+ * login sekali di Slot 1 otomatis ikut login di Slot 2 tanpa perlu scan QR ulang.
+ * Mendukung posisi aman di bawah status bar, toggle Full Screen, notifikasi real-time,
+ * reply/copy bawaan, dan bar emot cepat (✅ ❌ di depan).
  */
 class MainActivity : AppCompatActivity() {
 
     private val channelId = "duawa_messages"
     private val waUrl = "https://web.whatsapp.com"
+    private val slot1Label = "${config.slot1Label}"
+    private val slot2Label = "${config.slot2Label}"
     private val quickEmojis = listOf("✅", "❌", "👍", "❤️", "😂", "😮", "😢", "🙏")
     private val desktopUserAgent =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var webContainer: LinearLayout
     private lateinit var webSlot1: WebView
-    private lateinit var webSlot2: WebView
+    private var webSlot2: WebView? = null
     private lateinit var divider: View
     private lateinit var btnSlot1: Button
     private lateinit var btnSlot2: Button
     private lateinit var btnSplit: Button
+    private lateinit var btnFullscreen: Button
 
+    private var currentMode = "slot1"
+    private var isFullscreen = false
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\\\((\\\\d+)\\\\)")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
-        createNotificationChannel()
-        requestNotificationPermission()
-
-        webSlot1 = findViewById(R.id.webSlot1)
-        webSlot2 = findViewById(R.id.webSlot2)
-        divider = findViewById(R.id.divider)
+        rootLayout = findViewById(R.id.rootLayout)
+        webContainer = findViewById(R.id.webContainer)
         btnSlot1 = findViewById(R.id.btnSlot1)
         btnSlot2 = findViewById(R.id.btnSlot2)
         btnSplit = findViewById(R.id.btnSplit)
+        btnFullscreen = findViewById(R.id.btnFullscreen)
 
+        setupSystemBarInsets()
+        createNotificationChannel()
+        requestNotificationPermission()
         setupQuickEmojiBar()
-        setupWebView(webSlot1, slotId = 1, profileName = "wa_slot_1")
-        setupWebView(webSlot2, slotId = 2, profileName = "wa_slot_2")
+
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+
+        webSlot1 = createSharedWebView(slotId = 1)
+        divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                (resources.displayMetrics.density).toInt().coerceAtLeast(1),
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#E2E6EA"))
+            visibility = View.GONE
+        }
+        webContainer.addView(webSlot1)
+        webContainer.addView(divider)
 
         btnSlot1.setOnClickListener { setLayout("slot1") }
         btnSlot2.setOnClickListener { setLayout("slot2") }
         btnSplit.setOnClickListener { setLayout("split") }
+        btnFullscreen.setOnClickListener { toggleFullscreen() }
 
         val targetSlot = intent.getIntExtra("target_slot", 0)
-        when {
-            targetSlot == 1 -> setLayout("slot1")
-            targetSlot == 2 -> setLayout("slot2")
-            resources.configuration.smallestScreenWidthDp >= 720 -> setLayout("split")
+        when (targetSlot) {
+            2 -> setLayout("slot2")
             else -> setLayout("${config.defaultLayout === 'slot2' ? 'slot2' : 'slot1'}")
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        when (intent.getIntExtra("target_slot", 0)) {
+            1 -> setLayout("slot1")
+            2 -> setLayout("slot2")
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    private fun ensureSlot2(): WebView {
+        val existing = webSlot2
+        if (existing != null) return existing
+
+        CookieManager.getInstance().flush()
+        val created = createSharedWebView(slotId = 2)
+        webSlot2 = created
+        webContainer.addView(created)
+        return created
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createSharedWebView(slotId: Int): WebView {
+        val webView = WebView(this)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        webView.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            1f
+        )
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            userAgentString = desktopUserAgent
+        }
+
+        webView.isLongClickable = true
+        webView.isHapticFeedbackEnabled = true
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                CookieManager.getInstance().flush()
+                if ((slotId == 1 && currentMode == "slot1") ||
+                    (slotId == 2 && currentMode == "slot2")
+                ) {
+                    claimSessionIfPrompted(view)
+                }
+            }
+        }
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                super.onReceivedTitle(view, title)
+                val count = unreadRegex.find(title ?: "")?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                val prev = lastUnread[slotId] ?: 0
+                lastUnread[slotId] = count
+                updateTabLabels()
+                if (count > prev) {
+                    showRealtimeNotification(slotId, count)
+                }
+            }
+        }
+
+        webView.loadUrl(waUrl)
+        return webView
+    }
+
+    private fun claimSessionIfPrompted(webView: WebView?) {
+        webView ?: return
+        val script = """
+            (function() {
+              try {
+                var buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+                var target = buttons.find(function(el) {
+                  var t = (el.textContent || '').trim().toLowerCase();
+                  return t === 'gunakan di sini' || t === 'use here';
+                });
+                if (target) target.click();
+              } catch (e) {}
+            })();
+        """.trimIndent()
+        webView.postDelayed({
+            if (currentMode != "split") {
+                webView.evaluateJavascript(script, null)
+            }
+        }, 450)
+    }
+
+    private fun setupSystemBarInsets() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = true
+        controller.isAppearanceLightNavigationBars = true
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, windowInsets ->
+            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            if (isFullscreen) {
+                view.setPadding(0, 0, 0, ime.bottom)
+            } else {
+                val bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                view.setPadding(
+                    bars.left,
+                    bars.top,
+                    bars.right,
+                    maxOf(bars.bottom, ime.bottom)
+                )
+            }
+            windowInsets
+        }
+    }
+
+    private fun toggleFullscreen() {
+        isFullscreen = !isFullscreen
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (isFullscreen) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            btnFullscreen.text = "Normal"
+            styleButton(btnFullscreen, active = true)
+            Toast.makeText(
+                this,
+                "Mode Full Screen — geser dari tepi atas untuk melihat status bar",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+            btnFullscreen.text = "Full"
+            styleButton(btnFullscreen, active = false)
+        }
+        ViewCompat.requestApplyInsets(rootLayout)
+    }
+
+    private fun styleButton(button: Button, active: Boolean) {
+        val bg = if (active) Color.parseColor("#0F7A53") else Color.parseColor("#E2E6EA")
+        val fg = if (active) Color.WHITE else Color.parseColor("#111820")
+        button.backgroundTintList = ColorStateList.valueOf(bg)
+        button.setTextColor(fg)
     }
 
     private fun setupQuickEmojiBar() {
@@ -1083,58 +1278,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setupWebView(webView: WebView, slotId: Int, profileName: String) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            WebViewCompat.setProfile(webView, profileName)
-        }
-
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            userAgentString = desktopUserAgent
-        }
-
-        // Pertahankan fungsi seleksi teks, copy, dan menu reply bawaan WhatsApp Web
-        webView.isLongClickable = true
-        webView.isHapticFeedbackEnabled = true
-
-        webView.webViewClient = WebViewClient()
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onReceivedTitle(view: WebView?, title: String?) {
-                super.onReceivedTitle(view, title)
-                val count = unreadRegex.find(title ?: "")?.groupValues?.get(1)?.toIntOrNull() ?: 0
-                val prev = lastUnread[slotId] ?: 0
-                lastUnread[slotId] = count
-                updateTabLabels()
-                if (count > prev) {
-                    showRealtimeNotification(slotId, count)
-                }
-            }
-        }
-
-        webView.loadUrl(waUrl)
-    }
-
     private fun setLayout(mode: String) {
+        currentMode = mode
         when (mode) {
             "split" -> {
+                val slot2 = ensureSlot2()
                 webSlot1.visibility = View.VISIBLE
                 divider.visibility = View.VISIBLE
-                webSlot2.visibility = View.VISIBLE
+                slot2.visibility = View.VISIBLE
+                webSlot1.onResume()
+                slot2.onResume()
+                styleButton(btnSlot1, active = false)
+                styleButton(btnSlot2, active = false)
+                styleButton(btnSplit, active = true)
+                Toast.makeText(
+                    this,
+                    "Sesi login bersama — jika muncul 'Terbuka di jendela lain', ketuk Gunakan di sini",
+                    Toast.LENGTH_LONG
+                ).show()
             }
             "slot2" -> {
+                val slot2 = ensureSlot2()
+                webSlot1.onPause()
                 webSlot1.visibility = View.GONE
                 divider.visibility = View.GONE
-                webSlot2.visibility = View.VISIBLE
+                slot2.visibility = View.VISIBLE
+                slot2.onResume()
+                claimSessionIfPrompted(slot2)
+                styleButton(btnSlot1, active = false)
+                styleButton(btnSlot2, active = true)
+                styleButton(btnSplit, active = false)
             }
             else -> {
+                webSlot2?.onPause()
                 webSlot1.visibility = View.VISIBLE
                 divider.visibility = View.GONE
-                webSlot2.visibility = View.GONE
+                webSlot2?.visibility = View.GONE
+                webSlot1.onResume()
+                claimSessionIfPrompted(webSlot1)
+                styleButton(btnSlot1, active = true)
+                styleButton(btnSlot2, active = false)
+                styleButton(btnSplit, active = false)
             }
         }
     }
@@ -1142,8 +1326,8 @@ class MainActivity : AppCompatActivity() {
     private fun updateTabLabels() {
         val u1 = lastUnread[1] ?: 0
         val u2 = lastUnread[2] ?: 0
-        btnSlot1.text = if (u1 > 0) "${config.slot1Label} ($u1)" else "${config.slot1Label}"
-        btnSlot2.text = if (u2 > 0) "${config.slot2Label} ($u2)" else "${config.slot2Label}"
+        btnSlot1.text = if (u1 > 0) "$slot1Label ($u1)" else slot1Label
+        btnSlot2.text = if (u2 > 0) "$slot2Label ($u2)" else slot2Label
     }
 
     private fun showRealtimeNotification(slotId: Int, count: Int) {
@@ -1154,7 +1338,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val slotName = if (slotId == 1) "${config.slot1Label}" else "${config.slot2Label}"
+        val slotName = if (slotId == 1) slot1Label else slot2Label
         val intent = Intent(this, MainActivity::class.java).apply {
             putExtra("target_slot", slotId)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -1465,7 +1649,7 @@ Folder \`android/\` ini sudah lengkap dan siap dibangun menjadi file **\`.apk\`*
         name: 'MainActivity.kt',
         group: 'android',
         language: 'kt',
-        description: 'Activity Kotlin dengan Multi-Profile WebView, bar emot cepat (✅ ❌ di depan), dan notifikasi Android 13+.',
+        description: 'Activity Kotlin sesi bersama (login sekali di Slot 1 otomatis masuk Slot 2), mode Full Screen, dan bar emot cepat.',
         content: androidMainActivityKt,
       },
       {
