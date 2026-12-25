@@ -977,22 +977,78 @@ dependencies {
         android:layout_height="1dp"
         android:background="#E2E6EA" />
 
-    <!-- Bar salin cepat reaksi emot (ceklis & silang di depan) -->
-    <HorizontalScrollView
+    <!-- Kontrol zoom & bar salin cepat reaksi emot (ceklis & silang di depan) -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:background="#FFFFFF"
-        android:scrollbars="none">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
 
-        <LinearLayout
-            android:id="@+id/quickEmojiBar"
+        <Button
+            android:id="@+id/btnZoomOut"
+            android:layout_width="32dp"
+            android:layout_height="30dp"
+            android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="−"
+            android:textColor="#111820"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnZoomReset"
             android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#F6F7F8"
+            android:minWidth="46dp"
+            android:minHeight="0dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="${Math.max(50, Math.min(160, config.zoomPercent))}%"
+            android:textAllCaps="false"
+            android:textColor="#111820"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnZoomIn"
+            android:layout_width="32dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="+"
+            android:textColor="#111820"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="4dp"
+            android:background="#E2E6EA" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp" />
-    </HorizontalScrollView>
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/quickEmojiBar"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
 </LinearLayout>
 `;
 
@@ -1054,9 +1110,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSlot2: Button
     private lateinit var btnSplit: Button
     private lateinit var btnFullscreen: Button
+    private lateinit var btnZoomOut: Button
+    private lateinit var btnZoomReset: Button
+    private lateinit var btnZoomIn: Button
 
     private var currentMode = "slot1"
     private var isFullscreen = false
+    private var zoomPercent = ${Math.max(50, Math.min(160, config.zoomPercent))}
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\\\((\\\\d+)\\\\)")
 
@@ -1071,6 +1131,13 @@ class MainActivity : AppCompatActivity() {
         btnSlot2 = findViewById(R.id.btnSlot2)
         btnSplit = findViewById(R.id.btnSplit)
         btnFullscreen = findViewById(R.id.btnFullscreen)
+        btnZoomOut = findViewById(R.id.btnZoomOut)
+        btnZoomReset = findViewById(R.id.btnZoomReset)
+        btnZoomIn = findViewById(R.id.btnZoomIn)
+
+        val prefs = getSharedPreferences("duawa_prefs", Context.MODE_PRIVATE)
+        zoomPercent = prefs.getInt("zoom_percent", ${Math.max(50, Math.min(160, config.zoomPercent))}).coerceIn(50, 160)
+        setupZoomControls()
 
         setupSystemBarInsets()
         createNotificationChannel()
@@ -1146,6 +1213,9 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             useWideViewPort = true
             loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
             userAgentString = desktopUserAgent
         }
 
@@ -1156,6 +1226,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 CookieManager.getInstance().flush()
+                applyZoom(view)
                 if ((slotId == 1 && currentMode == "slot1") ||
                     (slotId == 2 && currentMode == "slot2")
                 ) {
@@ -1252,6 +1323,33 @@ class MainActivity : AppCompatActivity() {
         val fg = if (active) Color.WHITE else Color.parseColor("#111820")
         button.backgroundTintList = ColorStateList.valueOf(bg)
         button.setTextColor(fg)
+    }
+
+    private fun setupZoomControls() {
+        btnZoomReset.text = "\${zoomPercent}%"
+        btnZoomOut.setOnClickListener { setZoom(zoomPercent - 10) }
+        btnZoomIn.setOnClickListener { setZoom(zoomPercent + 10) }
+        btnZoomReset.setOnClickListener { setZoom(100) }
+    }
+
+    private fun setZoom(nextPercent: Int) {
+        zoomPercent = nextPercent.coerceIn(50, 160)
+        btnZoomReset.text = "\${zoomPercent}%"
+        getSharedPreferences("duawa_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("zoom_percent", zoomPercent)
+            .apply()
+        applyZoom(webSlot1)
+        applyZoom(webSlot2)
+    }
+
+    private fun applyZoom(webView: WebView?) {
+        webView ?: return
+        val factor = zoomPercent / 100.0
+        webView.evaluateJavascript(
+            "try { document.documentElement.style.zoom = '$factor'; } catch (e) {}",
+            null
+        )
     }
 
     private fun setupQuickEmojiBar() {

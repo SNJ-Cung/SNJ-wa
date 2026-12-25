@@ -96,19 +96,75 @@
         android:layout_height="1dp"
         android:background="#E2E6EA" />
 
-    <HorizontalScrollView
+    <LinearLayout
+        android:id="@+id/bottomBar"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:background="#FFFFFF"
-        android:scrollbars="none">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
 
-        <LinearLayout
-            android:id="@+id/quickEmojiBar"
+        <Button
+            android:id="@+id/btnZoomOut"
+            android:layout_width="32dp"
+            android:layout_height="30dp"
+            android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="−"
+            android:textColor="#111820"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnZoomReset"
             android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#F6F7F8"
+            android:minWidth="46dp"
+            android:minHeight="0dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="100%"
+            android:textAllCaps="false"
+            android:textColor="#111820"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnZoomIn"
+            android:layout_width="32dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#E2E6EA"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:text="+"
+            android:textColor="#111820"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="4dp"
+            android:background="#E2E6EA" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp" />
-    </HorizontalScrollView>
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/quickEmojiBar"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
 </LinearLayout>

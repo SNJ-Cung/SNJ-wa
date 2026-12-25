@@ -56,9 +56,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSlot2: Button
     private lateinit var btnSplit: Button
     private lateinit var btnFullscreen: Button
+    private lateinit var btnZoomOut: Button
+    private lateinit var btnZoomReset: Button
+    private lateinit var btnZoomIn: Button
 
     private var currentMode = "slot1"
     private var isFullscreen = false
+    private var zoomPercent = 100
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\((\\d+)\\)")
 
@@ -73,6 +77,13 @@ class MainActivity : AppCompatActivity() {
         btnSlot2 = findViewById(R.id.btnSlot2)
         btnSplit = findViewById(R.id.btnSplit)
         btnFullscreen = findViewById(R.id.btnFullscreen)
+        btnZoomOut = findViewById(R.id.btnZoomOut)
+        btnZoomReset = findViewById(R.id.btnZoomReset)
+        btnZoomIn = findViewById(R.id.btnZoomIn)
+
+        val prefs = getSharedPreferences("duawa_prefs", Context.MODE_PRIVATE)
+        zoomPercent = prefs.getInt("zoom_percent", 100).coerceIn(50, 160)
+        setupZoomControls()
 
         setupSystemBarInsets()
         createNotificationChannel()
@@ -150,6 +161,9 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             useWideViewPort = true
             loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
             userAgentString = desktopUserAgent
         }
 
@@ -161,6 +175,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 CookieManager.getInstance().flush()
+                applyZoom(view)
                 if ((slotId == 1 && currentMode == "slot1") ||
                     (slotId == 2 && currentMode == "slot2")
                 ) {
@@ -262,6 +277,33 @@ class MainActivity : AppCompatActivity() {
         val fg = if (active) Color.WHITE else Color.parseColor("#111820")
         button.backgroundTintList = ColorStateList.valueOf(bg)
         button.setTextColor(fg)
+    }
+
+    private fun setupZoomControls() {
+        btnZoomReset.text = "${zoomPercent}%"
+        btnZoomOut.setOnClickListener { setZoom(zoomPercent - 10) }
+        btnZoomIn.setOnClickListener { setZoom(zoomPercent + 10) }
+        btnZoomReset.setOnClickListener { setZoom(100) }
+    }
+
+    private fun setZoom(nextPercent: Int) {
+        zoomPercent = nextPercent.coerceIn(50, 160)
+        btnZoomReset.text = "${zoomPercent}%"
+        getSharedPreferences("duawa_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("zoom_percent", zoomPercent)
+            .apply()
+        applyZoom(webSlot1)
+        applyZoom(webSlot2)
+    }
+
+    private fun applyZoom(webView: WebView?) {
+        webView ?: return
+        val factor = zoomPercent / 100.0
+        webView.evaluateJavascript(
+            "try { document.documentElement.style.zoom = '$factor'; } catch (e) {}",
+            null
+        )
     }
 
     private fun setupQuickEmojiBar() {
