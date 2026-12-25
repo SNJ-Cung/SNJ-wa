@@ -921,17 +921,22 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * ${config.appName} Android — Antarmuka bersih tanpa toolbar maupun bar bawah:
- * langsung menampilkan 2 layar WhatsApp Web secara split atas-bawah,
- * memakai satu sesi login bersama, aman di bawah status bar, mendukung
- * pinch-to-zoom, reply/copy bawaan, dan notifikasi real-time.
+ * langsung menampilkan 2 layar WhatsApp Web secara split atas-bawah.
+ * Slot 1 memakai profil default dan Slot 2 memakai profil terisolasi
+ * (Multi-Profile WebView) agar keduanya bisa dibuka bersamaan tanpa
+ * bentrok "WhatsApp sedang terbuka di jendela lain".
  */
 class MainActivity : AppCompatActivity() {
 
     private val channelId = "duawa_messages"
     private val waUrl = "https://web.whatsapp.com"
+    private val slot2ProfileName = "slot2"
     private val slot1Label = "Slot 1 · Atas"
     private val slot2Label = "Slot 2 · Bawah"
     private val desktopUserAgent =
@@ -941,8 +946,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webContainer: LinearLayout
     private lateinit var webSlot1: WebView
     private lateinit var webSlot2: WebView
+    private var slot2CookieManager: CookieManager? = null
 
-    private var slot2Loaded = false
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\\\((\\\\d+)\\\\)")
 
@@ -958,10 +963,8 @@ class MainActivity : AppCompatActivity() {
         createNotificationChannel()
         requestNotificationPermission()
 
-        CookieManager.getInstance().setAcceptCookie(true)
-
         webContainer.orientation = LinearLayout.VERTICAL
-        webSlot1 = createSharedWebView(slotId = 1)
+        webSlot1 = createSlotWebView(slotId = 1)
         val divider = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -969,31 +972,39 @@ class MainActivity : AppCompatActivity() {
             )
             setBackgroundColor(Color.parseColor("#CBD3DB"))
         }
-        webSlot2 = createSharedWebView(slotId = 2)
+        webSlot2 = createSlotWebView(slotId = 2)
 
         webContainer.addView(webSlot1)
         webContainer.addView(divider)
         webContainer.addView(webSlot2)
 
+        // Muat kedua slot bersamaan karena profil penyimpanannya sudah terpisah
         webSlot1.loadUrl(waUrl)
-        webSlot2.postDelayed({
-            if (!slot2Loaded) {
-                slot2Loaded = true
-                CookieManager.getInstance().flush()
-                webSlot2.loadUrl(waUrl)
-            }
-        }, 1200)
+        webSlot2.loadUrl(waUrl)
     }
 
     override fun onPause() {
         super.onPause()
         CookieManager.getInstance().flush()
+        slot2CookieManager?.flush()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createSharedWebView(slotId: Int): WebView {
+    private fun createSlotWebView(slotId: Int): WebView {
         val webView = WebView(this)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        // Profil harus ditetapkan segera setelah WebView dibuat & sebelum loadUrl/evalJS
+        val activeCookieManager: CookieManager = if (
+            slotId == 2 && WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+        ) {
+            val profile = ProfileStore.getInstance().getOrCreateProfile(slot2ProfileName)
+            WebViewCompat.setProfile(webView, slot2ProfileName)
+            profile.cookieManager.also { slot2CookieManager = it }
+        } else {
+            CookieManager.getInstance()
+        }
+        activeCookieManager.setAcceptCookie(true)
+        activeCookieManager.setAcceptThirdPartyCookies(webView, true)
 
         webView.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1001,12 +1012,14 @@ class MainActivity : AppCompatActivity() {
             1f
         )
 
+        webView.setInitialScale(0)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
             useWideViewPort = true
             loadWithOverviewMode = true
+            mediaPlaybackRequiresUserGesture = false
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
@@ -1019,11 +1032,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                CookieManager.getInstance().flush()
-                if (slotId == 1 && !slot2Loaded) {
-                    slot2Loaded = true
-                    webSlot2.loadUrl(waUrl)
-                }
+                activeCookieManager.flush()
             }
         }
 
