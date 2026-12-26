@@ -86,10 +86,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.6.1 (Latest)" \
-              --notes "Pembaruan v1.6.1: mengunci tanda tangan (debug keystore) lintas build agar pembaruan APK berikutnya dapat langsung ditimpa tanpa uninstall. Catatan: jika sebelumnya terpasang build lama dengan tanda tangan berbeda, lakukan uninstall-install sekali saja saat berpindah ke versi ini."
+              --title "DuaWA Android APK v1.7.0 (Latest)" \
+              --notes "Pembaruan v1.7.0: menambahkan tampilan WhatsApp mobile satu kolom (daftar chat penuh & ruang chat penuh dengan tombol kembali) pada masing-masing layar split sambil tetap menjaga akses WhatsApp Web."
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.6.1 (Latest)" \
-              --notes "Pembaruan v1.6.1: mengunci tanda tangan (debug keystore) lintas build agar pembaruan APK berikutnya dapat langsung ditimpa tanpa uninstall. Catatan: jika sebelumnya terpasang build lama dengan tanda tangan berbeda, lakukan uninstall-install sekali saja saat berpindah ke versi ini."
+              --title "DuaWA Android APK v1.7.0 (Latest)" \
+              --notes "Pembaruan v1.7.0: menambahkan tampilan WhatsApp mobile satu kolom (daftar chat penuh & ruang chat penuh dengan tombol kembali) pada masing-masing layar split sambil tetap menjaga akses WhatsApp Web."
           fi

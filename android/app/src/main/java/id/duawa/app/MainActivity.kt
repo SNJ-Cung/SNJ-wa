@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -21,6 +22,7 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -54,6 +56,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webSlot1: WebView
     private lateinit var webSlot2: WebView
     private var slot2CookieManager: CookieManager? = null
+    private var lastTouchedSlotId: Int = 1
+
+    private val mobileViewScript: String by lazy {
+        assets.open("mobile_view.js").bufferedReader().use { it.readText() }
+    }
 
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\((\\d+)\\)")
@@ -88,6 +95,23 @@ class MainActivity : AppCompatActivity() {
         // Muat kedua slot bersamaan karena profil penyimpanannya sudah terpisah
         webSlot1.loadUrl(waUrl)
         webSlot2.loadUrl(waUrl)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val primary = if (lastTouchedSlotId == 2) webSlot2 else webSlot1
+                val secondary = if (lastTouchedSlotId == 2) webSlot1 else webSlot2
+                primary.evaluateJavascript("(function(){return window.__duawaCloseChat ? window.__duawaCloseChat() : false;})()") { res ->
+                    if (res == "true") return@evaluateJavascript
+                    secondary.evaluateJavascript("(function(){return window.__duawaCloseChat ? window.__duawaCloseChat() : false;})()") { res2 ->
+                        if (res2 != "true") {
+                            isEnabled = false
+                            onBackPressedDispatcher.onBackPressed()
+                            isEnabled = true
+                        }
+                    }
+                }
+            }
+        })
     }
 
     override fun onPause() {
@@ -140,7 +164,7 @@ class MainActivity : AppCompatActivity() {
         return container
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
     private fun createSlotWebView(slotId: Int): WebView {
         val webView = WebView(this)
 
@@ -162,13 +186,20 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         )
 
-        webView.setInitialScale(0)
+        webView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                lastTouchedSlotId = slotId
+            }
+            false
+        }
+
+        // Gunakan lebar viewport asli ponsel; tetap memakai desktop User-Agent agar WhatsApp Web tidak diblokir
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            useWideViewPort = true
-            loadWithOverviewMode = true
+            useWideViewPort = false
+            loadWithOverviewMode = false
             mediaPlaybackRequiresUserGesture = false
             setSupportZoom(true)
             builtInZoomControls = true
@@ -181,9 +212,15 @@ class MainActivity : AppCompatActivity() {
         webView.isHapticFeedbackEnabled = true
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                view?.evaluateJavascript(mobileViewScript, null)
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 activeCookieManager.flush()
+                view?.evaluateJavascript(mobileViewScript, null)
             }
         }
 
