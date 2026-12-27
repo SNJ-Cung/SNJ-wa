@@ -166,16 +166,36 @@ jobs:
       - name: Publish All Builds to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
           APK_OK: ${{ needs.build-apk.result }}
           WIN_OK: ${{ needs.build-windows.result }}
           KS_SOURCE: ${{ needs.build-apk.outputs.ks_source }}
           CERT_SHA: ${{ needs.build-apk.outputs.cert_sha256 }}
         run: |
-          mkdir -p release-assets
-          if [ -f release-assets/app-debug.apk ]; then
-            mv -f release-assets/app-debug.apk release-assets/DuaWA-debug.apk
+          set -euo pipefail
+          mkdir -p release-assets dist-release
+          echo "=== Isi mentah release-assets ==="
+          find release-assets -type f -exec ls -lh {} + || true
+
+          while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            if [ "$base" = "app-debug.apk" ]; then
+              cp -f "$file" "dist-release/DuaWA-debug.apk"
+            else
+              cp -f "$file" "dist-release/$base"
+            fi
+          done < <(find release-assets -type f \( -name '*.apk' -o -name '*.exe' \) -print0)
+
+          echo "=== File siap publish di dist-release ==="
+          ls -lh dist-release/
+          shopt -s nullglob
+          FILES=(dist-release/*)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: Tidak ada file .apk atau .exe yang ditemukan untuk di-publish!"
+            exit 1
           fi
-          ls -lh release-assets/
+
           NOTES="DuaWA v1.11.0 (Android) & v1.0.0 (Windows PC)."
           if [ "$APK_OK" = "success" ]; then
             NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan scroll tersendat saat memuat gambar, isolasi CSS containment, mode duawa-scrolling). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
@@ -183,14 +203,20 @@ jobs:
           if [ "$WIN_OK" = "success" ]; then
             NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer) & DuaWA-Portable.exe (tanpa instal)."
           fi
-          FILES=(release-assets/*)
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest "${FILES[@]}" --clobber
+
+          if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
+            echo "Mengunggah ulang aset ke rilis 'latest' pada $REPO..."
+            gh release upload latest "${FILES[@]}" --repo "$REPO" --clobber
             gh release edit latest \
+              --repo "$REPO" \
               --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           else
+            echo "Membuat rilis baru 'latest' pada $REPO (target $SHA)..."
             gh release create latest "${FILES[@]}" \
+              --repo "$REPO" \
+              --target "$SHA" \
               --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           fi
+          echo "Publish selesai ke https://github.com/${REPO}/releases/tag/latest"
