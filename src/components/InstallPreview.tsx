@@ -845,12 +845,12 @@ export function InstallPreview({
           </p>
           <p className="mt-1">
             Folder <span className="font-mono">desktop/</span> dan workflow{' '}
-            <span className="font-mono">.github/workflows/build-windows.yml</span> sudah
-            tersedia untuk menghasilkan{' '}
-            <span className="font-mono">DuaWA-Setup.exe</span> (installer) serta{' '}
-            <span className="font-mono">DuaWA-Portable.exe</span> (tanpa instal) di rilis
-            GitHub <span className="font-mono">latest</span> (satu tempat bersama{' '}
-            <span className="font-mono">DuaWA-debug.apk</span>). Dilengkapi close-to-tray
+            <span className="font-mono">.github/workflows/build-apk.yml</span> sudah
+            tersedia untuk membangun{' '}
+            <span className="font-mono">DuaWA-Setup.exe</span> (installer),{' '}
+            <span className="font-mono">DuaWA-Portable.exe</span> (tanpa instal), dan{' '}
+            <span className="font-mono">DuaWA-debug.apk</span> sekaligus di rilis GitHub{' '}
+            <span className="font-mono">latest</span>. Dilengkapi close-to-tray
             tanpa refresh, tombol reload tiap slot, pengatur rasio layar, shortcut{' '}
             <span className="font-mono">Ctrl+1/2/3</span>, dan notifikasi native Windows.
           </p>

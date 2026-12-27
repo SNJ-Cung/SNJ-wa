@@ -1,18 +1,16 @@
-name: Build Android APK
+name: Build Android APK & Windows PC
 
 on:
   push:
     branches: [ main, master ]
-    paths:
-      - 'android/**'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      ks_source: ${{ steps.keystore.outputs.source }}
+      cert_sha256: ${{ steps.verify.outputs.cert_sha256 }}
     defaults:
       run:
         working-directory: android
@@ -106,22 +104,93 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Releases
-        working-directory: .
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows Installer & Portable (.exe)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+
+      - name: Verify built executables
+        shell: bash
+        run: |
+          ls -lh dist/
+          test -f dist/DuaWA-Setup.exe
+          test -f dist/DuaWA-Portable.exe
+
+      - name: Upload Windows PC Artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: DuaWA-Windows-PC
+          path: |
+            desktop/dist/DuaWA-Setup.exe
+            desktop/dist/DuaWA-Portable.exe
+          if-no-files-found: error
+
+  publish-release:
+    needs: [build-apk, build-windows]
+    if: always() && (needs.build-apk.result == 'success' || needs.build-windows.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android APK Artifact
+        if: needs.build-apk.result == 'success'
+        uses: actions/download-artifact@v7
+        with:
+          name: DuaWA-debug-apk
+          path: release-assets
+
+      - name: Download Windows PC Artifacts
+        if: needs.build-windows.result == 'success'
+        uses: actions/download-artifact@v7
+        with:
+          name: DuaWA-Windows-PC
+          path: release-assets
+
+      - name: Publish All Builds to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
-          KS_SOURCE: ${{ steps.keystore.outputs.source }}
-          CERT_SHA: ${{ steps.verify.outputs.cert_sha256 }}
+          APK_OK: ${{ needs.build-apk.result }}
+          WIN_OK: ${{ needs.build-windows.result }}
+          KS_SOURCE: ${{ needs.build-apk.outputs.ks_source }}
+          CERT_SHA: ${{ needs.build-apk.outputs.cert_sha256 }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk DuaWA-debug.apk
-          NOTES="Pembaruan v1.11.0: mengatasi scroll tersendat saat memuat gambar (hentikan reflow MutationObserver saat scroll, isolasi CSS containment per baris chat, mode duawa-scrolling, dan fetchpriority low/async/lazy pada gambar). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}"
+          mkdir -p release-assets
+          if [ -f release-assets/app-debug.apk ]; then
+            mv -f release-assets/app-debug.apk release-assets/DuaWA-debug.apk
+          fi
+          ls -lh release-assets/
+          NOTES="DuaWA v1.11.0 (Android) & v1.0.0 (Windows PC)."
+          if [ "$APK_OK" = "success" ]; then
+            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan scroll tersendat saat memuat gambar, isolasi CSS containment, mode duawa-scrolling). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
+          fi
+          if [ "$WIN_OK" = "success" ]; then
+            NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer) & DuaWA-Portable.exe (tanpa instal)."
+          fi
+          FILES=(release-assets/*)
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest DuaWA-debug.apk --clobber
+            gh release upload latest "${FILES[@]}" --clobber
             gh release edit latest \
               --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           else
-            gh release create latest DuaWA-debug.apk \
+            gh release create latest "${FILES[@]}" \
               --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           fi
