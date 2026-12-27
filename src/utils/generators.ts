@@ -224,20 +224,35 @@ endlocal
       main: 'main.js',
       scripts: {
         start: 'electron .',
-        dist: 'electron-builder --win nsis portable',
+        dist: 'electron-builder --win nsis portable --publish never',
       },
       build: {
         appId: `id.duawa.${safeName.toLowerCase()}`,
         productName: config.appName.trim() || 'DuaWA',
+        forceCodeSigning: false,
+        directories: {
+          output: 'dist',
+        },
         files: ['main.js', 'preload.js', 'index.html', 'renderer.js', 'config.json', 'assets/**/*'],
         win: {
-          target: ['nsis', 'portable'],
+          target: [
+            { target: 'nsis', arch: ['x64'] },
+            { target: 'portable', arch: ['x64'] },
+          ],
           icon: 'assets/icon.png',
+          requestedExecutionLevel: 'asInvoker',
         },
         nsis: {
           oneClick: false,
+          perMachine: false,
           allowToChangeInstallationDirectory: true,
           createDesktopShortcut: true,
+          createStartMenuShortcut: true,
+          shortcutName: config.appName.trim() || 'DuaWA',
+          artifactName: `${safeName}-Setup.exe`,
+        },
+        portable: {
+          artifactName: `${safeName}-Portable.exe`,
         },
       },
       devDependencies: {

@@ -1,0 +1,61 @@
+{
+  "name": "duawa-desktop",
+  "productName": "DuaWA",
+  "version": "1.0.0",
+  "description": "Aplikasi PC Windows untuk membuka 2 sesi WhatsApp Web berdampingan dengan nomor yang sama dan notifikasi real-time.",
+  "main": "main.js",
+  "author": "DuaWA",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never",
+    "dist:nsis": "electron-builder --win nsis --publish never",
+    "dist:portable": "electron-builder --win portable --publish never"
+  },
+  "build": {
+    "appId": "id.duawa.desktop",
+    "productName": "DuaWA",
+    "forceCodeSigning": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "config.json",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DuaWA",
+      "artifactName": "DuaWA-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "DuaWA-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

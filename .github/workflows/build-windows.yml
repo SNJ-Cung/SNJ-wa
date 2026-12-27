@@ -1,0 +1,68 @@
+name: Build Windows PC (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows Installer & Portable (.exe)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+
+      - name: Verify built executables
+        shell: bash
+        run: |
+          ls -lh dist/
+          test -f dist/DuaWA-Setup.exe
+          test -f dist/DuaWA-Portable.exe
+
+      - name: Upload Windows PC Artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: DuaWA-Windows-PC
+          path: |
+            desktop/dist/DuaWA-Setup.exe
+            desktop/dist/DuaWA-Portable.exe
+          if-no-files-found: error
+
+      - name: Publish Windows EXE to GitHub Releases
+        working-directory: .
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="DuaWA Windows PC v1.0.0: aplikasi desktop Electron ringan untuk membuka 2 sesi WhatsApp Web berdampingan dengan nomor yang sama (partisi terisolasi persist:wa-slot-1 & persist:wa-slot-2). Fitur: close-to-tray tanpa refresh, tombol reload tiap slot, atur rasio layar, shortcut keyboard (Ctrl+1/2/3), mode gelap/terang, dan notifikasi native Windows. Unduh DuaWA-Setup.exe (installer) atau DuaWA-Portable.exe (langsung jalan tanpa instal)."
+          if gh release view pc-latest >/dev/null 2>&1; then
+            gh release upload pc-latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe --clobber
+            gh release edit pc-latest \
+              --title "DuaWA Windows PC v1.0.0 (Latest)" \
+              --notes "$NOTES"
+          else
+            gh release create pc-latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe \
+              --title "DuaWA Windows PC v1.0.0 (Latest)" \
+              --notes "$NOTES"
+          fi

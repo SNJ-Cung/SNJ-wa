@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>DuaWA</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --surface: #ffffff;
+      --seg-bg: #e9ecef;
+      --border: #e2e6ea;
+      --text: #111820;
+      --muted: #475569;
+      --accent: #0f7a53;
+      --accent-soft: rgba(15, 122, 83, 0.1);
+      --danger: #dc2626;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    body.dark {
+      --bg: #151a22;
+      --surface: #222a36;
+      --seg-bg: #0e1116;
+      --border: #242b35;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22a06b;
+      --accent-soft: rgba(34, 160, 107, 0.16);
+      --danger: #f87171;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+      overflow: hidden;
+    }
+    .group { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .brand {
+      font-weight: 700;
+      font-size: 13px;
+      margin-right: 6px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .seg {
+      display: flex;
+      background: var(--seg-bg);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    button:hover { background: var(--accent-soft); color: var(--accent); }
+    button.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); font-weight: 600; }
+    button.danger:hover { background: rgba(220, 38, 38, 0.1); color: var(--danger); }
+    .count { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+    .sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
+    @media (max-width: 960px) {
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="group">
+    <span class="brand" id="app-name">DuaWA</span>
+    <div class="seg" role="group" aria-label="Tata letak layar">
+      <button id="btn-split" class="active" title="Tampilkan berdampingan (Ctrl+1)">Split</button>
+      <button id="btn-slot1" title="Fokus Slot 1 (Ctrl+2)">
+        <span id="lbl-slot1">Slot 1</span><span class="count" id="cnt-1"></span>
+      </button>
+      <button id="btn-slot2" title="Fokus Slot 2 (Ctrl+3)">
+        <span id="lbl-slot2">Slot 2</span><span class="count" id="cnt-2"></span>
+      </button>
+    </div>
+    <button id="btn-ratio" class="hide-sm" title="Ubah rasio pembagian layar">50/50</button>
+  </div>
+
+  <div class="group">
+    <button id="btn-reload1" title="Muat ulang Slot 1">↻ 1</button>
+    <button id="btn-reload2" title="Muat ulang Slot 2">↻ 2</button>
+    <span class="sep"></span>
+    <button id="btn-mute1" class="hide-sm" title="Senyapkan suara Slot 1">Suara 1</button>
+    <button id="btn-mute2" class="hide-sm" title="Senyapkan suara Slot 2">Suara 2</button>
+    <span class="sep hide-sm"></span>
+    <button id="btn-dnd" title="Aktif/nonaktifkan notifikasi (Ctrl+Shift+D)">Notifikasi</button>
+    <button id="btn-pin" title="Selalu di atas jendela lain (Ctrl+Shift+P)">Pin</button>
+    <button id="btn-theme" title="Ganti tema toolbar">Tema</button>
+    <button id="btn-tray" title="Sembunyikan ke System Tray (tanpa refresh)">Tray</button>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

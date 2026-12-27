@@ -1,0 +1,16 @@
+{
+  "appName": "DuaWA",
+  "phoneLabel": "",
+  "slot1Label": "Slot 1 · Utama",
+  "slot2Label": "Slot 2 · Cadangan",
+  "defaultLayout": "split",
+  "splitRatio": 0.5,
+  "zoomFactor": 1,
+  "enableNotifications": true,
+  "enableSound": true,
+  "minimizeToTray": true,
+  "autoStartWindows": false,
+  "alwaysOnTop": false,
+  "memorySaver": true,
+  "hardwareAcceleration": true
+}

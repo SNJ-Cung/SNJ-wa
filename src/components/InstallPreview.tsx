@@ -784,6 +784,25 @@ export function InstallPreview({
         </div>
       )}
 
+      {/* PC build info when viewing Windows preview */}
+      {platform !== 'android' && (
+        <div className="mt-4 rounded-xl border border-[#E2E6EA] bg-[#FFFFFF] p-4 text-xs leading-relaxed text-[#4B5563] dark:border-[#242B35] dark:bg-[#151A22] dark:text-[#9CA3AF]">
+          <p className="font-semibold text-[#111820] dark:text-[#F1F5F9]">
+            Aplikasi PC Windows siap dibangun otomatis ke <span className="font-mono">.exe</span>
+          </p>
+          <p className="mt-1">
+            Folder <span className="font-mono">desktop/</span> dan workflow{' '}
+            <span className="font-mono">.github/workflows/build-windows.yml</span> sudah
+            tersedia untuk menghasilkan{' '}
+            <span className="font-mono">DuaWA-Setup.exe</span> (installer) serta{' '}
+            <span className="font-mono">DuaWA-Portable.exe</span> (tanpa instal) di rilis
+            GitHub <span className="font-mono">pc-latest</span>. Dilengkapi close-to-tray
+            tanpa refresh, tombol reload tiap slot, pengatur rasio layar, shortcut{' '}
+            <span className="font-mono">Ctrl+1/2/3</span>, dan notifikasi native Windows.
+          </p>
+        </div>
+      )}
+
       {/* Quiet caption below preview */}
       <p className="mt-4 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
         Pratinjau visual di atas mengikuti nama aplikasi, label slot, dan rasio split
