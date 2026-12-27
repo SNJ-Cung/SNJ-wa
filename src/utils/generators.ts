@@ -872,22 +872,37 @@ android.nonTransitiveRClass=true
       '  height: 100% !important;',
       '  box-sizing: border-box !important;',
       '}',
+      '[data-duawa-flex-root="1"] {',
+      '  display: flex !important;',
+      '  flex-direction: row !important;',
+      '  grid-template-columns: 100% !important;',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  overflow-x: hidden !important;',
+      '}',
       '[data-duawa-pane="hidden"], [data-duawa-rail="1"] {',
       '  display: none !important;',
+      '  width: 0 !important;',
+      '  min-width: 0 !important;',
+      '  max-width: 0 !important;',
+      '  flex: 0 0 0% !important;',
       '}',
-      '[data-duawa-pane="active"] {',
+      '[data-duawa-pane="active"], [data-duawa-active-chain="1"] {',
       '  display: flex !important;',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
-      '  flex: 1 1 0% !important;',
+      '  flex: 1 0 100% !important;',
+      '  box-sizing: border-box !important;',
       '}',
       '#side, #main {',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
-      '  flex: 1 1 100% !important;',
+      '  flex: 1 0 100% !important;',
       '  overflow-x: hidden !important;',
+      '  box-sizing: border-box !important;',
       '}',
       '#side ::-webkit-scrollbar, #main ::-webkit-scrollbar {',
       '  width: 0px !important;',
@@ -895,6 +910,8 @@ android.nonTransitiveRClass=true
       '  display: none !important;',
       '}',
       '#side header, #main header {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
       '  min-height: 48px !important;',
       '  padding-left: 12px !important;',
       '  padding-right: 46px !important;',
@@ -909,7 +926,25 @@ android.nonTransitiveRClass=true
       '  word-break: break-word !important;',
       '}',
       'body.duawa-in-chat #main footer {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
       '  padding: 4px 6px !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      'body.duawa-login-mode #app > div,',
+      'body.duawa-login-mode .landing-wrapper,',
+      'body.duawa-login-mode .landing-main {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  box-sizing: border-box !important;',
+      '  overflow-x: hidden !important;',
+      '}',
+      'body.duawa-login-mode [class*="landing"] {',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  padding-left: 12px !important;',
+      '  padding-right: 12px !important;',
       '  box-sizing: border-box !important;',
       '}',
       '#duawa-mobile-back {',
@@ -941,11 +976,13 @@ android.nonTransitiveRClass=true
   var rafPending = false;
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-rail]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
+      marked[i].removeAttribute('data-duawa-flex-root');
       marked[i].removeAttribute('data-duawa-rail');
+      marked[i].removeAttribute('data-duawa-active-chain');
     }
   }
 
@@ -956,6 +993,18 @@ android.nonTransitiveRClass=true
     var pos = window.getComputedStyle(el).position;
     if (pos === 'fixed' || pos === 'absolute') return true;
     return false;
+  }
+
+  function isEmptyPane(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (el.id === 'main' || el.id === 'side') return false;
+    if (el.querySelector('#main, #side')) return false;
+    var txt = (el.textContent || '').trim();
+    if (txt.length > 0) return false;
+    if (el.querySelector('button, input, textarea, [contenteditable="true"], img, video, canvas, svg')) {
+      return false;
+    }
+    return true;
   }
 
   function findLayoutRootAndPanes(sideEl, mainEl) {
@@ -1017,9 +1066,12 @@ android.nonTransitiveRClass=true
     if (!sideEl && !mainEl) {
       clearMarkers();
       document.body.classList.remove('duawa-in-chat');
+      document.body.classList.add('duawa-login-mode');
       forceList = false;
       return;
     }
+
+    document.body.classList.remove('duawa-login-mode');
 
     var inChat = !forceList && !!mainEl;
     if (!mainEl) {
@@ -1040,6 +1092,7 @@ android.nonTransitiveRClass=true
       if (info && info.root && info.sidePane) {
         var root = info.root;
         root.setAttribute('data-duawa-root', '1');
+        root.setAttribute('data-duawa-flex-root', '1');
 
         var anc = root.parentElement;
         while (anc && anc !== document.body) {
@@ -1047,6 +1100,7 @@ android.nonTransitiveRClass=true
           anc = anc.parentElement;
         }
 
+        var activeMainChild = null;
         for (var i = 0; i < root.children.length; i++) {
           var child = root.children[i];
           if (isOverlay(child)) continue;
@@ -1054,6 +1108,7 @@ android.nonTransitiveRClass=true
           if (child === info.sidePane) {
             child.setAttribute('data-duawa-pane', inChat ? 'hidden' : 'active');
           } else if (mainEl && child.contains(mainEl)) {
+            activeMainChild = child;
             child.setAttribute('data-duawa-pane', inChat ? 'active' : 'hidden');
           } else if (child.tagName === 'HEADER') {
             child.setAttribute('data-duawa-rail', '1');
@@ -1063,8 +1118,25 @@ android.nonTransitiveRClass=true
             if (looksLikeRail) {
               child.setAttribute('data-duawa-rail', '1');
             } else {
-              child.setAttribute('data-duawa-pane', inChat ? 'active' : 'hidden');
+              child.setAttribute('data-duawa-pane', 'hidden');
             }
+          }
+        }
+
+        if (inChat && mainEl && activeMainChild) {
+          var cur = mainEl;
+          while (cur && cur !== root) {
+            cur.setAttribute('data-duawa-active-chain', '1');
+            var p = cur.parentElement;
+            if (p && p !== root) {
+              for (var k = 0; k < p.children.length; k++) {
+                var sib = p.children[k];
+                if (sib !== cur && !isOverlay(sib) && isEmptyPane(sib)) {
+                  sib.setAttribute('data-duawa-pane', 'hidden');
+                }
+              }
+            }
+            cur = p;
           }
         }
       }
