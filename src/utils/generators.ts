@@ -1411,9 +1411,24 @@ android {
         versionName = "1.0.0"
     }
 
+    val customDebugKeystore = System.getenv("DUAWA_KEYSTORE_PATH")?.let { file(it) }
+    signingConfigs {
+        getByName("debug") {
+            if (customDebugKeystore != null && customDebugKeystore.exists()) {
+                storeFile = customDebugKeystore
+                storePassword = System.getenv("DUAWA_KEYSTORE_PASS") ?: "android"
+                keyAlias = System.getenv("DUAWA_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("DUAWA_KEY_PASS") ?: "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+        }
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -2038,22 +2053,27 @@ jobs:
       - name: Cache Debug Keystore
         uses: actions/cache@v5
         with:
-          path: ~/.android/debug.keystore
-          key: duawa-debug-keystore-v1
+          path: .duawa-signing/debug.keystore
+          key: duawa-debug-keystore-v2
 
       - name: Prepare Persistent Debug Keystore
+        id: keystore
         env:
           KEYSTORE_B64: \${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
+          KEYSTORE_DIR="$GITHUB_WORKSPACE/.duawa-signing"
+          KEYSTORE_FILE="$KEYSTORE_DIR/debug.keystore"
+          mkdir -p "$KEYSTORE_DIR"
           if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-            echo "Menggunakan debug keystore permanen dari GitHub Secret."
-          elif [ -f ~/.android/debug.keystore ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+            echo "source=SECRET" >> "$GITHUB_OUTPUT"
+            echo "Menggunakan debug keystore permanen dari GitHub Secret ANDROID_DEBUG_KEYSTORE_BASE64."
+          elif [ -f "$KEYSTORE_FILE" ]; then
+            echo "source=CACHE" >> "$GITHUB_OUTPUT"
             echo "Menggunakan ulang debug keystore dari cache."
           else
             keytool -genkeypair -v \\
-              -keystore ~/.android/debug.keystore \\
+              -keystore "$KEYSTORE_FILE" \\
               -storepass android \\
               -alias androiddebugkey \\
               -keypass android \\
@@ -2061,11 +2081,34 @@ jobs:
               -keysize 2048 \\
               -validity 10000 \\
               -dname "CN=Android Debug,O=Android,C=US"
-            echo "Debug keystore baru dibuat dan akan disimpan ke cache untuk build berikutnya."
+            echo "source=BARU" >> "$GITHUB_OUTPUT"
+            echo "Debug keystore baru dibuat di $KEYSTORE_FILE dan akan disimpan ke cache."
           fi
+          SHA256=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass android -alias androiddebugkey 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256:[[:space:]]*//')
+          echo "Keystore SHA-256: $SHA256"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
       - name: Build Debug APK
+        env:
+          DUAWA_KEYSTORE_PATH: \${{ github.workspace }}/.duawa-signing/debug.keystore
+          DUAWA_KEYSTORE_PASS: android
+          DUAWA_KEY_ALIAS: androiddebugkey
+          DUAWA_KEY_PASS: android
         run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK Signature
+        id: verify
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          if [ -x "$APKSIGNER" ]; then
+            OUT=$("$APKSIGNER" verify --print-certs "$APK_PATH")
+            echo "$OUT"
+            CERT_SHA=$(echo "$OUT" | grep -m1 'SHA-256 digest:' | sed 's/.*SHA-256 digest:[[:space:]]*//')
+            echo "cert_sha256=$CERT_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "cert_sha256=tidak-tersedia" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v6
@@ -2077,14 +2120,20 @@ jobs:
       - name: Publish APK to GitHub Releases
         env:
           GH_TOKEN: \${{ github.token }}
+          KS_SOURCE: \${{ steps.keystore.outputs.source }}
+          CERT_SHA: \${{ steps.verify.outputs.cert_sha256 }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk ${safeName}-debug.apk
+          NOTES="Unduh file ${safeName}-debug.apk di bawah. Sumber Keystore: \${KS_SOURCE} | SHA-256 APK: \${CERT_SHA}"
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest ${safeName}-debug.apk --clobber
+            gh release edit latest \\
+              --title "${config.appName} Android APK (Latest)" \\
+              --notes "$NOTES"
           else
             gh release create latest ${safeName}-debug.apk \\
               --title "${config.appName} Android APK (Latest)" \\
-              --notes "Unduh file ${safeName}-debug.apk di bawah untuk langsung dipasang di HP Android."
+              --notes "$NOTES"
           fi
 `;
 
