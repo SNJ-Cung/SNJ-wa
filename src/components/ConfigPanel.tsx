@@ -9,6 +9,7 @@ interface ConfigPanelProps {
   onReset: () => void;
   onDownloadZip: () => void;
   onDownloadAndroidApk: () => void;
+  onDownloadWindowsPc: () => void;
   onInspectCode: () => void;
 }
 
@@ -60,6 +61,7 @@ export function ConfigPanel({
   onReset,
   onDownloadZip,
   onDownloadAndroidApk,
+  onDownloadWindowsPc,
   onInspectCode,
 }: ConfigPanelProps) {
   const generatedFiles = generateFiles(config);
@@ -462,7 +464,15 @@ export function ConfigPanel({
               disabled={isDownloading}
               className="w-full rounded-lg border border-[#0F7A53] bg-[#E9F5EF] px-4 py-2 text-xs font-semibold text-[#0F7A53] transition-colors hover:bg-[#DCF0E6] disabled:opacity-70 dark:border-[#22A06B] dark:bg-[#132C22] dark:text-[#4ADE80]"
             >
-              Unduh Khusus Proyek APK (.zip)
+              Unduh Khusus Proyek Android (.apk)
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadWindowsPc}
+              disabled={isDownloading}
+              className="w-full rounded-lg border border-[#0F7A53] bg-[#E9F5EF] px-4 py-2 text-xs font-semibold text-[#0F7A53] transition-colors hover:bg-[#DCF0E6] disabled:opacity-70 dark:border-[#22A06B] dark:bg-[#132C22] dark:text-[#4ADE80]"
+            >
+              Unduh Khusus Proyek PC Windows (.exe)
             </button>
             <button
               type="button"

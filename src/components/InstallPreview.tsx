@@ -20,6 +20,7 @@ interface InstallPreviewProps {
   isDownloading: boolean;
   onDownloadZip: () => void;
   onDownloadAndroidApk: () => void;
+  onDownloadWindowsPc: () => void;
   onOpenWorkspace: () => void;
   onOpenConfig: () => void;
 }
@@ -189,6 +190,7 @@ export function InstallPreview({
   isDownloading,
   onDownloadZip,
   onDownloadAndroidApk,
+  onDownloadWindowsPc,
   onOpenWorkspace,
   onOpenConfig,
 }: InstallPreviewProps) {
@@ -233,21 +235,72 @@ export function InstallPreview({
           </button>
           <button
             type="button"
-            onClick={onDownloadAndroidApk}
-            disabled={isDownloading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0F7A53] bg-[#E9F5EF] px-3.5 py-2 text-xs font-semibold text-[#0F7A53] transition-colors hover:bg-[#DCF0E6] disabled:opacity-70 dark:border-[#22A06B] dark:bg-[#132C22] dark:text-[#4ADE80]"
-          >
-            <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isDownloading ? 'Menyiapkan...' : 'Unduh Proyek APK'}</span>
-          </button>
-          <button
-            type="button"
             onClick={onDownloadZip}
             disabled={isDownloading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F7A53] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0C6544] disabled:opacity-70 dark:bg-[#22A06B] dark:text-[#0B1210]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isDownloading ? 'Menyiapkan...' : 'Unduh Semua'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Equal availability strip: Android & PC Windows */}
+      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2E6EA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center dark:border-[#242B35] dark:bg-[#151A22]">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E9F5EF] text-[#0F7A53] dark:bg-[#132C22] dark:text-[#4ADE80]">
+              <Smartphone className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#111820] dark:text-[#F1F5F9]">
+                Tersedia untuk Android
+              </p>
+              <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span className="font-mono">DuaWA-debug.apk</span> · 2 profil terpisah, tampilan mobile, &amp; rilis{' '}
+                <span className="font-mono">latest</span>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPlatform('android');
+              onDownloadAndroidApk();
+            }}
+            disabled={isDownloading}
+            className="shrink-0 rounded-lg border border-[#0F7A53] px-3 py-1.5 text-xs font-semibold text-[#0F7A53] transition-colors hover:bg-[#E9F5EF] disabled:opacity-70 dark:border-[#22A06B] dark:text-[#4ADE80] dark:hover:bg-[#132C22]"
+          >
+            Unduh Proyek APK
+          </button>
+        </div>
+
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2E6EA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center dark:border-[#242B35] dark:bg-[#151A22]">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E9F5EF] text-[#0F7A53] dark:bg-[#132C22] dark:text-[#4ADE80]">
+              <Monitor className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#111820] dark:text-[#F1F5F9]">
+                Tersedia untuk PC Windows
+              </p>
+              <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span className="font-mono">DuaWA-Setup.exe</span> &amp;{' '}
+                <span className="font-mono">Portable.exe</span> · System Tray &amp; rilis{' '}
+                <span className="font-mono">pc-latest</span>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPlatform('electron');
+              onDownloadWindowsPc();
+            }}
+            disabled={isDownloading}
+            className="shrink-0 rounded-lg border border-[#0F7A53] px-3 py-1.5 text-xs font-semibold text-[#0F7A53] transition-colors hover:bg-[#E9F5EF] disabled:opacity-70 dark:border-[#22A06B] dark:text-[#4ADE80] dark:hover:bg-[#132C22]"
+          >
+            Unduh Proyek PC
           </button>
         </div>
       </div>

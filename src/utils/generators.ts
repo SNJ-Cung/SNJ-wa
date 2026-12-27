@@ -2539,3 +2539,77 @@ export async function downloadAndroidApkZip(config: AppConfig): Promise<string> 
   return filename;
 }
 
+export async function downloadWindowsPcZip(config: AppConfig): Promise<string> {
+  const zip = new JSZip();
+  const safeName = sanitizeFolderName(config.appName);
+  const files = generateFiles({ ...config, packageTarget: 'both' });
+
+  for (const file of files) {
+    if (file.path.startsWith('electron/')) {
+      zip.file(`desktop/${file.path.slice('electron/'.length)}`, file.content);
+    } else {
+      zip.file(file.path, file.content);
+    }
+  }
+
+  const iconBlob = await generateIconPngBlob();
+  if (iconBlob) {
+    zip.file('desktop/assets/icon.png', iconBlob);
+  }
+
+  zip.file(
+    '.github/workflows/build-windows.yml',
+    `name: Build Windows PC (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install desktop dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows Installer & Portable (.exe)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - name: Upload Windows PC Artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${safeName}-Windows-PC
+          path: |
+            desktop/dist/${safeName}-Setup.exe
+            desktop/dist/${safeName}-Portable.exe
+          if-no-files-found: error
+`
+  );
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const filename = `${safeName}-Windows-PC-Project.zip`;
+  const url = URL.createObjectURL(zipBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return filename;
+}

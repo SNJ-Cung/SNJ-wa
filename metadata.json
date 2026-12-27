@@ -1,6 +1,6 @@
 {
   "name": "DuaWA",
-  "description": "Aplikasi desktop Windows ringan untuk membuka 2 sesi WhatsApp dengan nomor yang sama, lengkap dengan notifikasi real-time dan paket unduhan siap pakai.",
+  "description": "Aplikasi ringan untuk membuka 2 sesi WhatsApp dengan nomor yang sama — tersedia untuk Android (.apk) dan PC Windows (.exe) lengkap dengan notifikasi real-time.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

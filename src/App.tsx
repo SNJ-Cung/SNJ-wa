@@ -20,6 +20,7 @@ import type {
 import {
   DEFAULT_CONFIG,
   downloadAndroidApkZip,
+  downloadWindowsPcZip,
   downloadWindowsZip,
 } from './utils/generators';
 import { INITIAL_THREADS, SIMULATED_INCOMING_SAMPLES } from './utils/sampleData';
@@ -172,6 +173,20 @@ export default function App() {
       const filename = await downloadAndroidApkZip(config);
       setDownloadNotice(
         `Proyek APK ${filename} berhasil diunduh. Buka di Android Studio atau unggah ke GitHub (build-apk.yml) untuk menghasilkan file .apk.`
+      );
+      window.setTimeout(() => setDownloadNotice(null), 7500);
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [config, isDownloading]);
+
+  const handleDownloadWindowsPc = useCallback(async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const filename = await downloadWindowsPcZip(config);
+      setDownloadNotice(
+        `Proyek PC Windows ${filename} berhasil diunduh. Jalankan desktop/build-exe.bat atau unggah ke GitHub (build-windows.yml) untuk menghasilkan .exe.`
       );
       window.setTimeout(() => setDownloadNotice(null), 7500);
     } finally {
@@ -407,6 +422,7 @@ export default function App() {
             isDownloading={isDownloading}
             onDownloadZip={handleDownloadZip}
             onDownloadAndroidApk={handleDownloadAndroidApk}
+            onDownloadWindowsPc={handleDownloadWindowsPc}
             onOpenWorkspace={() => setActiveView('workspace')}
             onOpenConfig={() => setActiveView('config')}
           />
@@ -420,6 +436,7 @@ export default function App() {
             onReset={handleResetConfig}
             onDownloadZip={handleDownloadZip}
             onDownloadAndroidApk={handleDownloadAndroidApk}
+            onDownloadWindowsPc={handleDownloadWindowsPc}
             onInspectCode={() => setActiveView('source')}
           />
         )}
