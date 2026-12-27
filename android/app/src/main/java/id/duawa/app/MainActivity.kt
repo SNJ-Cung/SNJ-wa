@@ -16,6 +16,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -92,10 +93,19 @@ class MainActivity : AppCompatActivity() {
         webContainer.addView(divider)
         webContainer.addView(createSlotContainer(slotId = 2, webView = webSlot2))
 
-        // Muat kedua slot bersamaan karena profil penyimpanannya sudah terpisah
-        webSlot1.loadUrl(waUrl)
-        webSlot2.loadUrl(waUrl)
+        // Muat URL hanya jika belum ada state tersimpan agar tidak reload saat dibuka kembali
+        val slot1State = savedInstanceState?.getBundle("webview_slot_1")
+        val slot2State = savedInstanceState?.getBundle("webview_slot_2")
+        lastTouchedSlotId = savedInstanceState?.getInt("last_touched_slot", 1) ?: 1
 
+        if (slot1State == null || webSlot1.restoreState(slot1State) == null) {
+            webSlot1.loadUrl(waUrl)
+        }
+        if (slot2State == null || webSlot2.restoreState(slot2State) == null) {
+            webSlot2.loadUrl(waUrl)
+        }
+
+        // Saat tidak berada di dalam chat, kirim aplikasi ke latar belakang agar sesi chat tetap terbuka tanpa refresh
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val primary = if (lastTouchedSlotId == 2) webSlot2 else webSlot1
@@ -104,14 +114,27 @@ class MainActivity : AppCompatActivity() {
                     if (res == "true") return@evaluateJavascript
                     secondary.evaluateJavascript("(function(){return window.__duawaCloseChat ? window.__duawaCloseChat() : false;})()") { res2 ->
                         if (res2 != "true") {
-                            isEnabled = false
-                            onBackPressedDispatcher.onBackPressed()
-                            isEnabled = true
+                            moveTaskToBack(true)
                         }
                     }
                 }
             }
         })
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::webSlot1.isInitialized) {
+            val slot1State = Bundle()
+            webSlot1.saveState(slot1State)
+            outState.putBundle("webview_slot_1", slot1State)
+        }
+        if (::webSlot2.isInitialized) {
+            val slot2State = Bundle()
+            webSlot2.saveState(slot2State)
+            outState.putBundle("webview_slot_2", slot2State)
+        }
+        outState.putInt("last_touched_slot", lastTouchedSlotId)
     }
 
     override fun onPause() {
@@ -204,6 +227,7 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
+            cacheMode = WebSettings.LOAD_DEFAULT
             userAgentString = desktopUserAgent
         }
 

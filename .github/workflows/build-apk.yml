@@ -86,10 +86,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.8.1 (Latest)" \
-              --notes "Pembaruan v1.8.1: memperbaiki halaman chat yang terpotong menjadi sepertiga lebar layar dengan menyembunyikan panel samping/kosong tambahan dan memaksa ruang chat serta layar QR login tampil penuh 100% lebar layar."
+              --title "DuaWA Android APK v1.9.0 (Latest)" \
+              --notes "Pembaruan v1.9.0: menjaga aplikasi tetap aktif di latar belakang (moveTaskToBack, simpan/pulihkan state WebView, configChanges lengkap, alwaysRetainTaskState) agar saat dibuka kembali langsung masuk ke halaman chat tanpa reload ulang."
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.8.1 (Latest)" \
-              --notes "Pembaruan v1.8.1: memperbaiki halaman chat yang terpotong menjadi sepertiga lebar layar dengan menyembunyikan panel samping/kosong tambahan dan memaksa ruang chat serta layar QR login tampil penuh 100% lebar layar."
+              --title "DuaWA Android APK v1.9.0 (Latest)" \
+              --notes "Pembaruan v1.9.0: menjaga aplikasi tetap aktif di latar belakang (moveTaskToBack, simpan/pulihkan state WebView, configChanges lengkap, alwaysRetainTaskState) agar saat dibuka kembali langsung masuk ke halaman chat tanpa reload ulang."
           fi
