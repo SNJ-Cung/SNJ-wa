@@ -7,7 +7,7 @@
   }
   window.__duawaMobileInit = true;
 
-  // Pastikan viewport mengikuti lebar asli layar ponsel agar tampilan seukuran aplikasi mobile
+  // Pastikan viewport mengikuti lebar asli layar ponsel agar proporsi seperti aplikasi mobile
   var viewport = document.querySelector('meta[name="viewport"]');
   if (!viewport) {
     viewport = document.createElement('meta');
@@ -16,7 +16,7 @@
   }
   viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes';
 
-  // Suntikkan gaya CSS responsif satu kolom (daftar chat penuh / ruang chat penuh)
+  // Gaya CSS ala WhatsApp Android: penuh tepi-ke-tepi tanpa panel ikon kiri desktop maupun scrollbar web
   var styleId = 'duawa-mobile-style';
   if (!document.getElementById(styleId)) {
     var style = document.createElement('style');
@@ -27,6 +27,11 @@
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
       '  overflow-x: hidden !important;',
+      '  overscroll-behavior-y: contain !important;',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '}',
+      'button, a, [role="listitem"], [role="row"], [role="gridcell"], [role="tab"] {',
+      '  touch-action: manipulation !important;',
       '}',
       '[data-duawa-root="1"] {',
       '  width: 100% !important;',
@@ -35,7 +40,7 @@
       '  height: 100% !important;',
       '  box-sizing: border-box !important;',
       '}',
-      '[data-duawa-pane="hidden"] {',
+      '[data-duawa-pane="hidden"], [data-duawa-rail="1"] {',
       '  display: none !important;',
       '}',
       '[data-duawa-pane="active"] {',
@@ -50,33 +55,38 @@
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
       '  flex: 1 1 100% !important;',
+      '  overflow-x: hidden !important;',
       '}',
-      '[data-duawa-rail="1"] {',
-      '  width: 46px !important;',
-      '  min-width: 46px !important;',
-      '  max-width: 46px !important;',
-      '  padding-left: 0 !important;',
-      '  padding-right: 0 !important;',
-      '  overflow: hidden !important;',
-      '}',
-      'body.duawa-in-chat [data-duawa-rail="1"] {',
+      '#side ::-webkit-scrollbar, #main ::-webkit-scrollbar {',
+      '  width: 0px !important;',
+      '  height: 0px !important;',
       '  display: none !important;',
       '}',
       '#side header, #main header {',
+      '  min-height: 48px !important;',
+      '  padding-left: 12px !important;',
       '  padding-right: 46px !important;',
       '  box-sizing: border-box !important;',
       '}',
-      'body.duawa-in-chat #main footer {',
-      '  padding-left: 6px !important;',
+      '#side [role="listitem"], #side [role="row"] {',
+      '  padding-left: 4px !important;',
       '  padding-right: 6px !important;',
+      '}',
+      '#main .copyable-text, #main [data-pre-plain-text] {',
+      '  overflow-wrap: anywhere !important;',
+      '  word-break: break-word !important;',
+      '}',
+      'body.duawa-in-chat #main footer {',
+      '  padding: 4px 6px !important;',
+      '  box-sizing: border-box !important;',
       '}',
       '#duawa-mobile-back {',
       '  display: inline-flex !important;',
       '  align-items: center !important;',
       '  justify-content: center !important;',
-      '  width: 34px !important;',
-      '  height: 34px !important;',
-      '  min-width: 34px !important;',
+      '  width: 32px !important;',
+      '  height: 32px !important;',
+      '  min-width: 32px !important;',
       '  margin-right: 6px !important;',
       '  margin-left: -4px !important;',
       '  padding: 0 !important;',
@@ -86,7 +96,7 @@
       '  color: inherit !important;',
       '  cursor: pointer !important;',
       '  flex-shrink: 0 !important;',
-      '  -webkit-tap-highlight-color: rgba(128,128,128,0.25) !important;',
+      '  -webkit-tap-highlight-color: rgba(128,128,128,0.22) !important;',
       '}',
       '#duawa-mobile-back:active {',
       '  background: rgba(128,128,128,0.22) !important;',
@@ -158,7 +168,7 @@
     btn.id = 'duawa-mobile-back';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Kembali ke daftar chat');
-    btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg>';
+    btn.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg>';
     btn.addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -172,7 +182,7 @@
     var sideEl = document.getElementById('side');
     var mainEl = document.getElementById('main');
 
-    // Jangan ubah layout saat masih di layar QR / login
+    // Jangan ubah tampilan saat masih di layar QR / login
     if (!sideEl && !mainEl) {
       clearMarkers();
       document.body.classList.remove('duawa-in-chat');
@@ -200,7 +210,6 @@
         var root = info.root;
         root.setAttribute('data-duawa-root', '1');
 
-        // Hapus batas min-width pada leluhur hingga #app
         var anc = root.parentElement;
         while (anc && anc !== document.body) {
           anc.setAttribute('data-duawa-root', '1');
@@ -219,7 +228,7 @@
             child.setAttribute('data-duawa-rail', '1');
           } else {
             var w = child.getBoundingClientRect().width;
-            var looksLikeRail = w > 0 && w <= 78 && child.querySelectorAll('button').length >= 3;
+            var looksLikeRail = w > 0 && w <= 88 && child.querySelectorAll('button').length >= 2;
             if (looksLikeRail) {
               child.setAttribute('data-duawa-rail', '1');
             } else {
@@ -252,7 +261,6 @@
     return false;
   };
 
-  // Deteksi klik pada item chat di #side agar langsung berpindah ke tampilan ruang chat penuh
   document.addEventListener('click', function (e) {
     var target = e.target;
     if (!target || !target.closest) return;

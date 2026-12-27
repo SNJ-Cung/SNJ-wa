@@ -122,9 +122,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun createSlotContainer(slotId: Int, webView: WebView): FrameLayout {
         val density = resources.displayMetrics.density
-        val buttonSize = (34 * density).toInt()
-        val buttonMargin = (10 * density).toInt()
-        val buttonPadding = (7 * density).toInt()
+        val buttonSize = (30 * density).toInt()
+        val buttonMargin = (8 * density).toInt()
+        val buttonPadding = (6 * density).toInt()
 
         val container = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -144,7 +144,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_reload_button)
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
-            alpha = 0.85f
+            alpha = 0.72f
             elevation = 4 * density
             contentDescription = "Mulai ulang layar $slotId"
             setOnClickListener { view ->
