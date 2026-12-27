@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+  <title>Penampil Excel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f6f7f8;
+      color: #111820;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e6ea;
+      flex-shrink: 0;
+    }
+    .search-bar input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #d5dbe2;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 13px;
+      color: #111820;
+      background: #f8fafb;
+      outline: none;
+    }
+    .search-bar input:focus {
+      border-color: #0f7a53;
+      background: #ffffff;
+    }
+    .meta {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #d5dbe2;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .grid-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      position: relative;
+    }
+    .empty {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      color: #475569;
+    }
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: #e9f5ef;
+      color: #0f7a53;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+    .empty h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111820;
+      margin-bottom: 6px;
+    }
+    .empty p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-width: 270px;
+      color: #64748b;
+    }
+    .empty .error {
+      color: #dc2626;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: var(--cell-size, 12.5px);
+      width: max-content;
+      min-width: 100%;
+    }
+    th, td {
+      border-right: 1px solid #e2e6ea;
+      border-bottom: 1px solid #e2e6ea;
+      padding: 6px 9px;
+      text-align: left;
+      vertical-align: top;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: text;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #e9f5ef;
+      color: #0e4d35;
+      font-weight: 700;
+      border-bottom: 1.5px solid #0f7a53;
+    }
+    .row-num {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #f1f5f9;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-size: 11px;
+      min-width: 38px;
+      max-width: 48px;
+      border-right: 1.5px solid #cbd5e1;
+      padding: 6px 6px;
+    }
+    thead .row-num {
+      z-index: 3;
+      background: #d7eee2;
+      color: #0e4d35;
+    }
+    tbody tr:nth-child(even) td:not(.row-num) {
+      background: #fafbfb;
+    }
+    td.selected {
+      outline: 2px solid #0f7a53;
+      outline-offset: -2px;
+      background: #e9f5ef !important;
+    }
+    .load-more {
+      display: block;
+      margin: 12px auto 16px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid #0f7a53;
+      background: #e9f5ef;
+      color: #0f7a53;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .preview-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #f8fafb;
+      border-top: 1px solid #d5dbe2;
+      flex-shrink: 0;
+    }
+    .preview-bar.visible { display: flex; }
+    .cell-ref {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f7a53;
+      background: #e9f5ef;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .cell-val {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      color: #111820;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .copy-btn {
+      border: 0;
+      border-radius: 5px;
+      background: #0f7a53;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      flex-shrink: 0;
+    }
+    .sheet-tabs {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: #ffffff;
+      border-top: 1px solid #e2e6ea;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+    .sheet-tabs.visible { display: flex; }
+    .sheet-tab {
+      border: 1px solid #e2e6ea;
+      background: #f8fafb;
+      color: #334155;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sheet-tab.active {
+      border-color: #0f7a53;
+      background: #0f7a53;
+      color: #ffffff;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="search-bar" id="searchBar" style="display:none;">
+      <input type="search" id="searchInput" placeholder="Cari teks atau angka di sheet..." />
+      <span class="meta" id="rowMeta">0 baris</span>
+      <button type="button" class="zoom-btn" id="zoomOut" aria-label="Perkecil">−</button>
+      <button type="button" class="zoom-btn" id="zoomIn" aria-label="Perbesar">+</button>
+    </div>
+
+    <div class="grid-wrap" id="gridWrap">
+      <div class="empty" id="emptyState">
+        <div class="empty-icon">XLS</div>
+        <h2>Belum ada file Excel dibuka</h2>
+        <p>Ketuk tombol <strong>Pilih File</strong> di kanan atas untuk membuka file <strong>.xlsx</strong>, <strong>.csv</strong>, atau <strong>.tsv</strong> dari penyimpanan HP atau folder WhatsApp.</p>
+      </div>
+    </div>
+
+    <div class="preview-bar" id="previewBar">
+      <span class="cell-ref" id="cellRef">A1</span>
+      <span class="cell-val" id="cellVal"></span>
+      <button type="button" class="copy-btn" id="copyBtn">Salin</button>
+    </div>
+
+    <div class="sheet-tabs" id="sheetTabs"></div>
+  </div>
+
+  <script>
+    (function () {
+      var workbook = null;
+      var activeSheetIdx = 0;
+      var searchTerm = '';
+      var renderLimit = 400;
+      var cellFontSize = 12.5;
+      var selectedTd = null;
+      var selectedText = '';
+
+      var searchBar = document.getElementById('searchBar');
+      var searchInput = document.getElementById('searchInput');
+      var rowMeta = document.getElementById('rowMeta');
+      var gridWrap = document.getElementById('gridWrap');
+      var previewBar = document.getElementById('previewBar');
+      var cellRef = document.getElementById('cellRef');
+      var cellVal = document.getElementById('cellVal');
+      var copyBtn = document.getElementById('copyBtn');
+      var sheetTabs = document.getElementById('sheetTabs');
+
+      function colLabel(idx) {
+        var n = idx + 1;
+        var out = '';
+        while (n > 0) {
+          var rem = (n - 1) % 26;
+          out = String.fromCharCode(65 + rem) + out;
+          n = Math.floor((n - 1) / 26);
+        }
+        return out;
+      }
+
+      function renderTabs() {
+        sheetTabs.innerHTML = '';
+        if (!workbook || !workbook.sheets || workbook.sheets.length === 0) {
+          sheetTabs.classList.remove('visible');
+          return;
+        }
+        sheetTabs.classList.add('visible');
+        workbook.sheets.forEach(function (sh, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sheet-tab' + (idx === activeSheetIdx ? ' active' : '');
+          btn.textContent = sh.name || ('Sheet ' + (idx + 1));
+          btn.onclick = function () {
+            activeSheetIdx = idx;
+            renderLimit = 400;
+            previewBar.classList.remove('visible');
+            renderTabs();
+            renderSheet();
+          };
+          sheetTabs.appendChild(btn);
+        });
+      }
+
+      function renderSheet() {
+        if (!workbook || !workbook.sheets || !workbook.sheets[activeSheetIdx]) return;
+        var sheet = workbook.sheets[activeSheetIdx];
+        var rows = sheet.rows || [];
+        var colCount = sheet.colCount || 0;
+        var q = searchTerm.trim().toLowerCase();
+
+        var filtered = [];
+        for (var r = 0; r < rows.length; r++) {
+          if (r === 0 || !q) {
+            filtered.push({ origRow: r, cells: rows[r] });
+            continue;
+          }
+          var row = rows[r];
+          var hit = false;
+          for (var c = 0; c < row.length; c++) {
+            if (String(row[c] || '').toLowerCase().indexOf(q) !== -1) {
+              hit = true;
+              break;
+            }
+          }
+          if (hit) filtered.push({ origRow: r, cells: row });
+        }
+
+        var totalData = Math.max(0, filtered.length - 1);
+        rowMeta.textContent = totalData + ' baris' + (sheet.truncated ? '+' : '');
+
+        var table = document.createElement('table');
+        table.style.setProperty('--cell-size', cellFontSize + 'px');
+
+        var thead = document.createElement('thead');
+        var hr = document.createElement('tr');
+        var corner = document.createElement('th');
+        corner.className = 'row-num';
+        corner.textContent = '#';
+        hr.appendChild(corner);
+
+        var headerCells = rows[0] || [];
+        for (var hc = 0; hc < colCount; hc++) {
+          var th = document.createElement('th');
+          var val = headerCells[hc];
+          th.textContent = val !== undefined && String(val).trim() !== '' ? String(val) : colLabel(hc);
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        var tbody = document.createElement('tbody');
+        var showCount = Math.min(filtered.length, renderLimit + 1);
+        for (var i = 1; i < showCount; i++) {
+          var item = filtered[i];
+          var tr = document.createElement('tr');
+          var numTd = document.createElement('td');
+          numTd.className = 'row-num';
+          numTd.textContent = String(item.origRow + 1);
+          tr.appendChild(numTd);
+
+          for (var cc = 0; cc < colCount; cc++) {
+            var td = document.createElement('td');
+            var text = item.cells[cc] !== undefined ? String(item.cells[cc]) : '';
+            td.textContent = text;
+            (function (cellEl, colIdx, rowNum, cellTxt) {
+              cellEl.addEventListener('click', function () {
+                if (selectedTd) selectedTd.classList.remove('selected');
+                selectedTd = cellEl;
+                selectedText = cellTxt;
+                cellEl.classList.add('selected');
+                cellRef.textContent = colLabel(colIdx) + rowNum;
+                cellVal.textContent = cellTxt || '(kosong)';
+                previewBar.classList.add('visible');
+              });
+            })(td, cc, item.origRow + 1, text);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+
+        gridWrap.innerHTML = '';
+        gridWrap.appendChild(table);
+
+        if (filtered.length > showCount) {
+          var moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'load-more';
+          moreBtn.textContent = 'Tampilkan 400 baris berikutnya (' + (filtered.length - showCount) + ' tersisa)';
+          moreBtn.onclick = function () {
+            var prevScroll = gridWrap.scrollTop;
+            renderLimit += 400;
+            renderSheet();
+            gridWrap.scrollTop = prevScroll;
+          };
+          gridWrap.appendChild(moreBtn);
+        }
+      }
+
+      searchInput.addEventListener('input', function () {
+        searchTerm = searchInput.value || '';
+        renderLimit = 400;
+        renderSheet();
+      });
+
+      document.getElementById('zoomIn').addEventListener('click', function () {
+        cellFontSize = Math.min(20, cellFontSize + 1.5);
+        var tbl = gridWrap.querySelector('table');
+        if (tbl) tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+      });
+
+      document.getElementById('zoomOut').addEventListener('click', function () {
+        cellFontSize = Math.max(9.5, cellFontSize - 1.5);
+        var tbl = gridWrap.querySelector('table');
+        if (tbl) tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+      });
+
+      copyBtn.addEventListener('click', function () {
+        if (window.ExcelBridge && typeof window.ExcelBridge.copyText === 'function') {
+          window.ExcelBridge.copyText(selectedText || '');
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(selectedText || '').catch(function () {});
+        }
+        var old = copyBtn.textContent;
+        copyBtn.textContent = 'Tersalin';
+        setTimeout(function () { copyBtn.textContent = old; }, 1100);
+      });
+
+      window.renderWorkbook = function (data) {
+        workbook = data;
+        activeSheetIdx = 0;
+        searchTerm = '';
+        searchInput.value = '';
+        renderLimit = 400;
+        selectedTd = null;
+        previewBar.classList.remove('visible');
+        searchBar.style.display = 'flex';
+        renderTabs();
+        renderSheet();
+      };
+
+      window.showExcelError = function (msg) {
+        searchBar.style.display = 'none';
+        sheetTabs.classList.remove('visible');
+        previewBar.classList.remove('visible');
+        gridWrap.innerHTML =
+          '<div class="empty">' +
+          '<div class="empty-icon">!</div>' +
+          '<h2>Gagal membuka file</h2>' +
+          '<p class="error"></p>' +
+          '</div>';
+        gridWrap.querySelector('.error').textContent = msg || 'Format file tidak dikenali.';
+      };
+
+      window.showExcelLoading = function (name) {
+        searchBar.style.display = 'none';
+        sheetTabs.classList.remove('visible');
+        previewBar.classList.remove('visible');
+        gridWrap.innerHTML =
+          '<div class="empty">' +
+          '<div class="empty-icon">...</div>' +
+          '<h2>Membaca file</h2>' +
+          '<p></p>' +
+          '</div>';
+        gridWrap.querySelector('p').textContent = name || 'Mohon tunggu sebentar...';
+      };
+    })();
+  </script>
+</body>
+</html>

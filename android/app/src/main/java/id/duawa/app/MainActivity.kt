@@ -5,16 +5,22 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -23,7 +29,10 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -34,13 +43,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /**
- * DuaWA Android — Antarmuka bersih tanpa toolbar maupun bar bawah:
- * langsung menampilkan 2 layar WhatsApp Web secara split atas-bawah.
- * Slot 1 memakai profil default dan Slot 2 memakai profil terisolasi
- * (Multi-Profile WebView) agar keduanya bisa dibuka bersamaan tanpa
- * bentrok "WhatsApp sedang terbuka di jendela lain".
+ * DuaWA Android — 2 layar WhatsApp Web split atas-bawah (Multi-Profile)
+ * plus slide halaman kedua untuk membuka & mencari file Excel (.xlsx/.csv/.tsv)
+ * secara offline tanpa mengganggu sesi WhatsApp.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -49,15 +58,30 @@ class MainActivity : AppCompatActivity() {
     private val slot2ProfileName = "slot2"
     private val slot1Label = "Slot 1 · Atas"
     private val slot2Label = "Slot 2 · Bawah"
+    private val prefsName = "duawa_excel_prefs"
+    private val prefLastExcelUri = "last_excel_uri"
+    private val prefLastExcelName = "last_excel_name"
     private val desktopUserAgent =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-    private lateinit var rootLayout: LinearLayout
+    private lateinit var rootLayout: FrameLayout
     private lateinit var webContainer: LinearLayout
     private lateinit var webSlot1: WebView
     private lateinit var webSlot2: WebView
+    private lateinit var excelPage: LinearLayout
+    private lateinit var excelSlideHandle: TextView
+    private lateinit var excelFileTitle: TextView
+    private lateinit var excelWebView: WebView
+    private lateinit var btnBackToWa: TextView
+    private lateinit var btnPickExcel: TextView
+
     private var slot2CookieManager: CookieManager? = null
     private var lastTouchedSlotId: Int = 1
+    private var isExcelVisible: Boolean = false
+    private var isExcelViewerReady: Boolean = false
+    private var pendingExcelJs: String? = null
+    private var hasAttemptedAutoRestoreExcel: Boolean = false
+    private val excelExecutor = Executors.newSingleThreadExecutor()
 
     private val mobileViewScript: String by lazy {
         assets.open("mobile_view.js").bufferedReader().use { it.readText() }
@@ -66,6 +90,22 @@ class MainActivity : AppCompatActivity() {
     private val lastUnread = mutableMapOf(1 to 0, 2 to 0)
     private val unreadRegex = Regex("\\((\\d+)\\)")
 
+    private val pickExcelLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+                // Provider sementara tetap bisa dibaca pada sesi aktif ini
+            }
+            openExcelUri(uri, saveAsLast = true)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -73,6 +113,12 @@ class MainActivity : AppCompatActivity() {
 
         rootLayout = findViewById(R.id.rootLayout)
         webContainer = findViewById(R.id.webContainer)
+        excelPage = findViewById(R.id.excelPage)
+        excelSlideHandle = findViewById(R.id.excelSlideHandle)
+        excelFileTitle = findViewById(R.id.excelFileTitle)
+        excelWebView = findViewById(R.id.excelWebView)
+        btnBackToWa = findViewById(R.id.btnBackToWa)
+        btnPickExcel = findViewById(R.id.btnPickExcel)
 
         setupSystemBarInsets()
         createNotificationChannel()
@@ -93,6 +139,8 @@ class MainActivity : AppCompatActivity() {
         webContainer.addView(divider)
         webContainer.addView(createSlotContainer(slotId = 2, webView = webSlot2))
 
+        setupExcelSlide()
+
         // Muat URL hanya jika belum ada state tersimpan agar tidak reload saat dibuka kembali
         val slot1State = savedInstanceState?.getBundle("webview_slot_1")
         val slot2State = savedInstanceState?.getBundle("webview_slot_2")
@@ -105,9 +153,13 @@ class MainActivity : AppCompatActivity() {
             webSlot2.loadUrl(waUrl)
         }
 
-        // Saat tidak berada di dalam chat, kirim aplikasi ke latar belakang agar sesi chat tetap terbuka tanpa refresh
+        // Back button: tutup slide Excel dulu, lalu tutup chat WA, lalu kirim ke latar belakang
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (isExcelVisible) {
+                    hideExcelSlide()
+                    return
+                }
                 val primary = if (lastTouchedSlotId == 2) webSlot2 else webSlot1
                 val secondary = if (lastTouchedSlotId == 2) webSlot1 else webSlot2
                 primary.evaluateJavascript("(function(){return window.__duawaCloseChat ? window.__duawaCloseChat() : false;})()") { res ->
@@ -120,6 +172,197 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
+    private fun setupExcelSlide() {
+        excelWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        excelWebView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = false
+            allowFileAccess = true
+            allowContentAccess = false
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
+            cacheMode = WebSettings.LOAD_NO_CACHE
+        }
+        excelWebView.addJavascriptInterface(ExcelBridge(), "ExcelBridge")
+        excelWebView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                isExcelViewerReady = true
+                pendingExcelJs?.let { js ->
+                    pendingExcelJs = null
+                    excelWebView.evaluateJavascript(js, null)
+                }
+            }
+        }
+        excelWebView.loadUrl("file:///android_asset/excel_viewer.html")
+
+        val savedName = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            .getString(prefLastExcelName, null)
+        if (!savedName.isNullOrBlank()) {
+            excelFileTitle.text = savedName
+        }
+
+        // Handle geser/ketuk di tepi kanan untuk membuka slide Excel
+        var downRawX = 0f
+        var dragging = false
+        val touchSlop = (12 * resources.displayMetrics.density)
+        excelSlideHandle.setOnTouchListener { view, event ->
+            val parentW = rootLayout.width.toFloat().coerceAtLeast(1f)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    dragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = downRawX - event.rawX
+                    if (dx > touchSlop && !dragging) {
+                        dragging = true
+                        excelPage.visibility = View.VISIBLE
+                        excelPage.translationX = parentW
+                    }
+                    if (dragging) {
+                        excelPage.translationX = (parentW - dx).coerceIn(0f, parentW)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) {
+                        val dx = downRawX - event.rawX
+                        if (dx > parentW * 0.22f) {
+                            showExcelSlide(fromCurrentPosition = true)
+                        } else {
+                            hideExcelSlide()
+                        }
+                    } else {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        showExcelSlide(fromCurrentPosition = false)
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        btnBackToWa.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            hideExcelSlide()
+        }
+
+        btnPickExcel.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            pickExcelLauncher.launch(
+                arrayOf(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "application/vnd.ms-excel",
+                    "text/csv",
+                    "text/comma-separated-values",
+                    "text/tab-separated-values",
+                    "*/*"
+                )
+            )
+        }
+    }
+
+    private fun showExcelSlide(fromCurrentPosition: Boolean) {
+        isExcelVisible = true
+        excelSlideHandle.visibility = View.GONE
+        val width = rootLayout.width.toFloat().coerceAtLeast(resources.displayMetrics.widthPixels.toFloat())
+        excelPage.visibility = View.VISIBLE
+        if (!fromCurrentPosition) {
+            excelPage.translationX = width
+        }
+        excelPage.animate().cancel()
+        excelPage.animate()
+            .translationX(0f)
+            .setDuration(230)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
+        // Muat ulang file Excel terakhir secara otomatis saat halaman dibuka pertama kali
+        if (!hasAttemptedAutoRestoreExcel) {
+            hasAttemptedAutoRestoreExcel = true
+            val savedUriStr = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                .getString(prefLastExcelUri, null)
+            if (!savedUriStr.isNullOrBlank()) {
+                try {
+                    openExcelUri(Uri.parse(savedUriStr), saveAsLast = false)
+                } catch (_: Exception) {
+                    // Abaikan jika izin URI lama sudah dicabut
+                }
+            }
+        }
+    }
+
+    private fun hideExcelSlide() {
+        isExcelVisible = false
+        val width = rootLayout.width.toFloat().coerceAtLeast(resources.displayMetrics.widthPixels.toFloat())
+        excelPage.animate().cancel()
+        excelPage.animate()
+            .translationX(width)
+            .setDuration(210)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction {
+                if (!isExcelVisible) {
+                    excelPage.visibility = View.GONE
+                    excelSlideHandle.visibility = View.VISIBLE
+                }
+            }
+            .start()
+    }
+
+    private fun openExcelUri(uri: Uri, saveAsLast: Boolean) {
+        val displayName = ExcelParser.queryDisplayName(contentResolver, uri)
+        excelFileTitle.text = displayName
+        runExcelJs("window.showExcelLoading(${JSONObject.quote(displayName)});")
+
+        excelExecutor.execute {
+            try {
+                val result = ExcelParser.parse(contentResolver, uri)
+                if (saveAsLast) {
+                    getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(prefLastExcelUri, uri.toString())
+                        .putString(prefLastExcelName, result.fileName)
+                        .apply()
+                }
+                val safeJson = result.json
+                    .replace("\u2028", "\\u2028")
+                    .replace("\u2029", "\\u2029")
+                runOnUiThread {
+                    excelFileTitle.text = result.fileName
+                    runExcelJs("window.renderWorkbook($safeJson);")
+                }
+            } catch (e: Exception) {
+                val message = e.message ?: "Gagal membaca file Excel."
+                runOnUiThread {
+                    runExcelJs("window.showExcelError(${JSONObject.quote(message)});")
+                }
+            }
+        }
+    }
+
+    private fun runExcelJs(js: String) {
+        if (isExcelViewerReady) {
+            excelWebView.evaluateJavascript(js, null)
+        } else {
+            pendingExcelJs = js
+        }
+    }
+
+    private inner class ExcelBridge {
+        @JavascriptInterface
+        fun copyText(text: String) {
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("DuaWA Excel", text))
+                Toast.makeText(this@MainActivity, "Sel disalin", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -141,6 +384,11 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
         CookieManager.getInstance().flush()
         slot2CookieManager?.flush()
+    }
+
+    override fun onDestroy() {
+        excelExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun createSlotContainer(slotId: Int, webView: WebView): FrameLayout {
