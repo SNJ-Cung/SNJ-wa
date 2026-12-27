@@ -170,6 +170,61 @@
       margin-top: 6px;
       line-height: 1.35;
     }
+    .freeze-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 9px 0;
+    }
+    .height-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .stepper-btn {
+      width: 34px;
+      height: 28px;
+      border: 1px solid #d5dbe2;
+      background: #f8fafb;
+      color: #111820;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stepper-val {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f7a53;
+      font-variant-numeric: tabular-nums;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 5px 0;
+    }
+    .wrap-toggle {
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid #d5dbe2;
+      background: #f8fafb;
+      color: #334155;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wrap-toggle.active {
+      border-color: #0f7a53;
+      background: #e9f5ef;
+      color: #0f7a53;
+    }
     .grid-wrap {
       flex: 1;
       min-height: 0;
@@ -237,6 +292,16 @@
       white-space: nowrap;
       user-select: text;
       background: #ffffff;
+    }
+    tbody td {
+      height: var(--row-height, 36px);
+      min-height: var(--row-height, 36px);
+    }
+    table.wrap-cells tbody td {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
     }
     th.col-letter {
       background: #f1f5f9;
@@ -469,7 +534,7 @@
 
     <div class="freeze-panel" id="freezePanel">
       <div class="freeze-title">
-        <span>Pengaturan Freeze</span>
+        <span>Freeze & Ukuran Baris</span>
         <button type="button" class="close-cell" id="closeFreeze" aria-label="Tutup">×</button>
       </div>
       <div class="freeze-group">
@@ -490,8 +555,27 @@
           <button type="button" class="seg-btn" data-val="3">3</button>
         </div>
       </div>
+      <div class="freeze-divider"></div>
+      <div class="freeze-group">
+        <div class="freeze-label">Tinggi Baris</div>
+        <div class="seg-row" id="rowHeightPresets">
+          <button type="button" class="seg-btn" data-h="26">Rapat</button>
+          <button type="button" class="seg-btn active" data-h="36">Normal</button>
+          <button type="button" class="seg-btn" data-h="48">Longgar</button>
+          <button type="button" class="seg-btn" data-h="62">Besar</button>
+        </div>
+        <div class="height-stepper">
+          <button type="button" class="stepper-btn" id="rowHeightMinus" aria-label="Kurangi tinggi baris">−</button>
+          <span class="stepper-val" id="rowHeightVal">36 px</span>
+          <button type="button" class="stepper-btn" id="rowHeightPlus" aria-label="Tambah tinggi baris">+</button>
+        </div>
+        <button type="button" class="wrap-toggle" id="btnWrapText">
+          <span>Bungkus Teks (Wrap)</span>
+          <span id="wrapTextState">Mati</span>
+        </button>
+      </div>
       <div class="freeze-hint">
-        Baris dan kolom yang dibekukan tetap terlihat saat tabel digeser (ditandai garis hijau).
+        Pengaturan freeze, tinggi baris, dan bungkus teks disimpan otomatis.
       </div>
     </div>
 
@@ -534,6 +618,8 @@
       var cellFontSize = 12.5;
       var freezeRows = 1;
       var freezeCols = 0;
+      var rowHeight = 36;
+      var wrapText = false;
       var undoStack = [];
       var toastTimer = null;
 
@@ -548,6 +634,9 @@
       var btnFreeze = document.getElementById('btnFreeze');
       var freezePanel = document.getElementById('freezePanel');
       var closeFreeze = document.getElementById('closeFreeze');
+      var rowHeightVal = document.getElementById('rowHeightVal');
+      var btnWrapText = document.getElementById('btnWrapText');
+      var wrapTextState = document.getElementById('wrapTextState');
       var gridWrap = document.getElementById('gridWrap');
       var cellPanel = document.getElementById('cellPanel');
       var cellRef = document.getElementById('cellRef');
@@ -569,7 +658,16 @@
 
       function loadFreezePrefs() {
         try {
-          if (window.ExcelBridge && typeof window.ExcelBridge.getFreeze === 'function') {
+          if (window.ExcelBridge && typeof window.ExcelBridge.getViewPrefs === 'function') {
+            var rawAll = window.ExcelBridge.getViewPrefs();
+            if (rawAll) {
+              var allParsed = JSON.parse(rawAll);
+              if (typeof allParsed.rows === 'number') freezeRows = Math.max(0, Math.min(3, allParsed.rows));
+              if (typeof allParsed.cols === 'number') freezeCols = Math.max(0, Math.min(3, allParsed.cols));
+              if (typeof allParsed.rowHeight === 'number') rowHeight = Math.max(22, Math.min(96, allParsed.rowHeight));
+              if (typeof allParsed.wrapText === 'boolean') wrapText = allParsed.wrapText;
+            }
+          } else if (window.ExcelBridge && typeof window.ExcelBridge.getFreeze === 'function') {
             var raw = window.ExcelBridge.getFreeze();
             if (raw) {
               var parsed = JSON.parse(raw);
@@ -583,10 +681,20 @@
 
       function saveFreezePrefs() {
         try {
-          if (window.ExcelBridge && typeof window.ExcelBridge.saveFreeze === 'function') {
+          if (window.ExcelBridge && typeof window.ExcelBridge.saveViewPrefs === 'function') {
+            window.ExcelBridge.saveViewPrefs(freezeRows, freezeCols, rowHeight, wrapText);
+          } else if (window.ExcelBridge && typeof window.ExcelBridge.saveFreeze === 'function') {
             window.ExcelBridge.saveFreeze(freezeRows, freezeCols);
           }
         } catch (e) {}
+      }
+
+      function applyRowStyle() {
+        var tbl = gridWrap.querySelector('table');
+        if (!tbl) return;
+        tbl.style.setProperty('--row-height', rowHeight + 'px');
+        tbl.classList.toggle('wrap-cells', wrapText);
+        requestAnimationFrame(applyStickyOffsets);
       }
 
       function syncFreezeUI() {
@@ -598,6 +706,13 @@
         for (var j = 0; j < cBtns.length; j++) {
           cBtns[j].classList.toggle('active', Number(cBtns[j].getAttribute('data-val')) === freezeCols);
         }
+        var hBtns = document.querySelectorAll('#rowHeightPresets .seg-btn');
+        for (var h = 0; h < hBtns.length; h++) {
+          hBtns[h].classList.toggle('active', Number(hBtns[h].getAttribute('data-h')) === rowHeight);
+        }
+        if (rowHeightVal) rowHeightVal.textContent = rowHeight + ' px';
+        if (btnWrapText) btnWrapText.classList.toggle('active', wrapText);
+        if (wrapTextState) wrapTextState.textContent = wrapText ? 'Aktif' : 'Mati';
         var active = freezeRows > 0 || freezeCols > 0;
         btnFreeze.classList.toggle('active', active);
         btnFreeze.textContent = active ? ('Freeze ' + freezeRows + 'B·' + freezeCols + 'K') : 'Freeze';
@@ -814,6 +929,8 @@
 
         var table = document.createElement('table');
         table.style.setProperty('--cell-size', cellFontSize + 'px');
+        table.style.setProperty('--row-height', rowHeight + 'px');
+        if (wrapText) table.classList.add('wrap-cells');
 
         // Column letters header (A, B, C...)
         var thead = document.createElement('thead');
@@ -917,6 +1034,38 @@
         saveFreezePrefs();
         applyStickyOffsets();
         showToast('Freeze kolom: ' + freezeCols);
+      });
+
+      document.getElementById('rowHeightPresets').addEventListener('click', function (ev) {
+        var target = ev.target;
+        if (!target || !target.hasAttribute('data-h')) return;
+        rowHeight = Math.max(22, Math.min(96, Number(target.getAttribute('data-h')) || 36));
+        syncFreezeUI();
+        saveFreezePrefs();
+        applyRowStyle();
+        showToast('Tinggi baris: ' + rowHeight + ' px');
+      });
+
+      document.getElementById('rowHeightMinus').addEventListener('click', function () {
+        rowHeight = Math.max(22, rowHeight - 4);
+        syncFreezeUI();
+        saveFreezePrefs();
+        applyRowStyle();
+      });
+
+      document.getElementById('rowHeightPlus').addEventListener('click', function () {
+        rowHeight = Math.min(96, rowHeight + 4);
+        syncFreezeUI();
+        saveFreezePrefs();
+        applyRowStyle();
+      });
+
+      btnWrapText.addEventListener('click', function () {
+        wrapText = !wrapText;
+        syncFreezeUI();
+        saveFreezePrefs();
+        applyRowStyle();
+        showToast(wrapText ? 'Bungkus teks aktif' : 'Bungkus teks dimatikan');
       });
 
       document.getElementById('zoomIn').addEventListener('click', function () {

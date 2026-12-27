@@ -63,6 +63,8 @@ class MainActivity : AppCompatActivity() {
     private val prefLastExcelName = "last_excel_name"
     private val prefFreezeRows = "freeze_rows"
     private val prefFreezeCols = "freeze_cols"
+    private val prefRowHeight = "excel_row_height"
+    private val prefWrapText = "excel_wrap_text"
     private val desktopUserAgent =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
@@ -467,6 +469,32 @@ class MainActivity : AppCompatActivity() {
             val rows = prefs.getInt(prefFreezeRows, 1).coerceIn(0, 3)
             val cols = prefs.getInt(prefFreezeCols, 0).coerceIn(0, 3)
             return JSONObject().put("rows", rows).put("cols", cols).toString()
+        }
+
+        @JavascriptInterface
+        fun saveViewPrefs(rows: Int, cols: Int, rowHeight: Int, wrapText: Boolean) {
+            getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(prefFreezeRows, rows.coerceIn(0, 3))
+                .putInt(prefFreezeCols, cols.coerceIn(0, 3))
+                .putInt(prefRowHeight, rowHeight.coerceIn(22, 96))
+                .putBoolean(prefWrapText, wrapText)
+                .apply()
+        }
+
+        @JavascriptInterface
+        fun getViewPrefs(): String {
+            val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            val rows = prefs.getInt(prefFreezeRows, 1).coerceIn(0, 3)
+            val cols = prefs.getInt(prefFreezeCols, 0).coerceIn(0, 3)
+            val rowHeight = prefs.getInt(prefRowHeight, 36).coerceIn(22, 96)
+            val wrapText = prefs.getBoolean(prefWrapText, false)
+            return JSONObject()
+                .put("rows", rows)
+                .put("cols", cols)
+                .put("rowHeight", rowHeight)
+                .put("wrapText", wrapText)
+                .toString()
         }
 
         @JavascriptInterface
