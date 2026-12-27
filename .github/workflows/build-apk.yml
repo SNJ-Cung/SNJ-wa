@@ -122,16 +122,38 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build Windows Installer & Portable (.exe)
+        shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run dist
+          WIN_CERT_B64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WIN_CERT_PASS: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if [ -n "$WIN_CERT_B64" ]; then
+            echo "WINDOWS_CERT_BASE64 terdeteksi — menandatangani .exe dengan sertifikat Authenticode..."
+            CERT_FILE="$RUNNER_TEMP/duawa-win-cert.pfx"
+            printf '%s' "$WIN_CERT_B64" | base64 -d > "$CERT_FILE"
+            export CSC_LINK="$CERT_FILE"
+            export CSC_KEY_PASSWORD="$WIN_CERT_PASS"
+            npm run dist
+            rm -f "$CERT_FILE"
+            echo "win_signed=YES" >> "$GITHUB_ENV"
+          else
+            echo "WINDOWS_CERT_BASE64 kosong — membangun .exe tanpa tanda tangan digital (unsigned)."
+            CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist
+            echo "win_signed=NO" >> "$GITHUB_ENV"
+          fi
 
-      - name: Verify built executables
+      - name: Package Smart-App-Control-Safe Launcher ZIP
+        shell: bash
+        run: |
+          powershell -NoProfile -Command "Compress-Archive -Path 'portable/*' -DestinationPath 'dist/DuaWA-Portable-NoBlock.zip' -Force"
+
+      - name: Verify built Windows outputs
         shell: bash
         run: |
           ls -lh dist/
           test -f dist/DuaWA-Setup.exe
           test -f dist/DuaWA-Portable.exe
+          test -f dist/DuaWA-Portable-NoBlock.zip
 
       - name: Upload Windows PC Artifacts
         uses: actions/upload-artifact@v6
@@ -140,6 +162,7 @@ jobs:
           path: |
             desktop/dist/DuaWA-Setup.exe
             desktop/dist/DuaWA-Portable.exe
+            desktop/dist/DuaWA-Portable-NoBlock.zip
           if-no-files-found: error
 
   publish-release:
@@ -185,14 +208,14 @@ jobs:
             else
               cp -f "$file" "dist-release/$base"
             fi
-          done < <(find release-assets -type f \( -name '*.apk' -o -name '*.exe' \) -print0)
+          done < <(find release-assets -type f \( -name '*.apk' -o -name '*.exe' -o -name '*.zip' \) -print0)
 
           echo "=== File siap publish di dist-release ==="
           ls -lh dist-release/
           shopt -s nullglob
           FILES=(dist-release/*)
           if [ ${#FILES[@]} -eq 0 ]; then
-            echo "ERROR: Tidak ada file .apk atau .exe yang ditemukan untuk di-publish!"
+            echo "ERROR: Tidak ada file .apk, .exe, atau .zip yang ditemukan untuk di-publish!"
             exit 1
           fi
 
@@ -201,7 +224,7 @@ jobs:
             NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan scroll tersendat saat memuat gambar, isolasi CSS containment, mode duawa-scrolling). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
           fi
           if [ "$WIN_OK" = "success" ]; then
-            NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer) & DuaWA-Portable.exe (tanpa instal)."
+            NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer), DuaWA-Portable.exe (tanpa instal), dan DuaWA-Portable-NoBlock.zip (launcher Edge/Chrome resmi — aman dari blokir Smart App Control)."
           fi
 
           if gh release view latest --repo "$REPO" >/dev/null 2>&1; then

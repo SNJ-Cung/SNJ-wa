@@ -1,0 +1,27 @@
+DuaWA Windows PC — Panduan Menghindari Blokir Smart App Control
+================================================================
+
+Kenapa file .exe bisa diblokir Smart App Control di Windows 11?
+---------------------------------------------------------------
+Smart App Control hanya mengizinkan file .exe yang memiliki:
+1) Sertifikat code-signing resmi (Authenticode .pfx / Azure Trusted Signing / SignPath), ATAU
+2) Reputasi cloud Microsoft yang sudah tinggi.
+
+File .exe yang baru dibangun dari GitHub Actions belum ditandatangani (unsigned),
+sehingga Smart App Control dapat memblokirnya.
+
+Solusi 1 (Langsung Pakai, Gratis, Tanpa Mematikan Keamanan Windows):
+--------------------------------------------------------------------
+Jalankan file "Buka-DuaWA-NoBlock.bat" di folder ini!
+Launcher ini langsung membuka 2 sesi WhatsApp Web terpisah (Slot 1 & Slot 2)
+memakai Microsoft Edge atau Google Chrome asli yang sudah bertanda tangan digital
+resmi Microsoft/Google — aman dan tidak diblokir Smart App Control.
+Tips: tekan Win + Panah Kiri / Kanan untuk menata kedua jendela berdampingan.
+
+Solusi 2 (Agar DuaWA-Setup.exe & DuaWA-Portable.exe Tidak Diblokir):
+--------------------------------------------------------------------
+Tambahkan sertifikat code-signing Windows (.pfx) ke GitHub Secrets repository Anda:
+- WINDOWS_CERT_BASE64   : isi file .pfx dalam format Base64
+- WINDOWS_CERT_PASSWORD : password sertifikat .pfx
+Workflow GitHub Actions otomatis menandatangani kedua file .exe saat build berikutnya.
+(Gratis untuk proyek open-source via SignPath Foundation, atau berbayar via Azure Trusted Signing / DigiCert / Sectigo.)

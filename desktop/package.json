@@ -15,6 +15,7 @@
   "build": {
     "appId": "id.duawa.desktop",
     "productName": "DuaWA",
+    "copyright": "Copyright © 2026 DuaWA",
     "forceCodeSigning": false,
     "directories": {
       "output": "dist"
