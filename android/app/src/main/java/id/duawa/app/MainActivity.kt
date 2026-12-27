@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webSlot2: WebView
     private lateinit var excelPage: LinearLayout
     private lateinit var excelSlideHandle: TextView
+    private lateinit var waSlideHandle: TextView
     private lateinit var excelFileTitle: TextView
     private lateinit var excelWebView: WebView
     private lateinit var btnBackToWa: TextView
@@ -147,6 +148,7 @@ class MainActivity : AppCompatActivity() {
         webContainer = findViewById(R.id.webContainer)
         excelPage = findViewById(R.id.excelPage)
         excelSlideHandle = findViewById(R.id.excelSlideHandle)
+        waSlideHandle = findViewById(R.id.waSlideHandle)
         excelFileTitle = findViewById(R.id.excelFileTitle)
         excelWebView = findViewById(R.id.excelWebView)
         btnBackToWa = findViewById(R.id.btnBackToWa)
@@ -273,6 +275,45 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                         showExcelSlide(fromCurrentPosition = false)
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        // Handle geser/ketuk di tepi kiri halaman Excel untuk kembali ke halaman WA
+        var backDownRawX = 0f
+        var backDragging = false
+        waSlideHandle.setOnTouchListener { view, event ->
+            val parentW = rootLayout.width.toFloat().coerceAtLeast(1f)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    backDownRawX = event.rawX
+                    backDragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - backDownRawX
+                    if (dx > touchSlop && !backDragging) {
+                        backDragging = true
+                    }
+                    if (backDragging) {
+                        excelPage.translationX = dx.coerceIn(0f, parentW)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (backDragging) {
+                        val dx = event.rawX - backDownRawX
+                        if (dx > parentW * 0.22f) {
+                            hideExcelSlide()
+                        } else {
+                            showExcelSlide(fromCurrentPosition = true)
+                        }
+                    } else {
+                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        hideExcelSlide()
                     }
                     true
                 }

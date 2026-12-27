@@ -96,11 +96,34 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <WebView
-            android:id="@+id/excelWebView"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="#F6F7F8" />
+            android:layout_weight="1">
+
+            <WebView
+                android:id="@+id/excelWebView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#F6F7F8" />
+
+            <!-- Floating vertical slide handle on left edge to slide back to WA -->
+            <TextView
+                android:id="@+id/waSlideHandle"
+                android:layout_width="26dp"
+                android:layout_height="76dp"
+                android:layout_gravity="center_vertical|start"
+                android:background="@drawable/bg_slide_handle_left"
+                android:clickable="true"
+                android:contentDescription="Geser atau ketuk untuk kembali ke halaman WhatsApp"
+                android:elevation="8dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:lineSpacingExtra="-2dp"
+                android:text="›\nW\nA"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>
