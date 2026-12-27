@@ -114,14 +114,14 @@ jobs:
           CERT_SHA: ${{ steps.verify.outputs.cert_sha256 }}
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk DuaWA-debug.apk
-          NOTES="Pembaruan v1.10.1: mengikat penandatanganan debug APK secara eksplisit ke DUAWA_KEYSTORE_PATH agar Gradle tidak pernah membuat kunci acak terpisah. Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}"
+          NOTES="Pembaruan v1.11.0: mengatasi scroll tersendat saat memuat gambar (hentikan reflow MutationObserver saat scroll, isolasi CSS containment per baris chat, mode duawa-scrolling, dan fetchpriority low/async/lazy pada gambar). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}"
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.10.1 (Latest)" \
+              --title "DuaWA Android APK v1.11.0 (Latest)" \
               --notes "$NOTES"
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.10.1 (Latest)" \
+              --title "DuaWA Android APK v1.11.0 (Latest)" \
               --notes "$NOTES"
           fi

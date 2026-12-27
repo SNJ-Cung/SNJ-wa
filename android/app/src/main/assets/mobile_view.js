@@ -1,7 +1,7 @@
 (function () {
   if (window.__duawaMobileInit) {
     if (window.__duawaUpdateMobileLayout) {
-      window.__duawaUpdateMobileLayout();
+      window.__duawaUpdateMobileLayout(true);
     }
     return;
   }
@@ -16,7 +16,7 @@
   }
   viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes';
 
-  // Gaya CSS ala WhatsApp Android: satu panel aktif penuh 100% lebar + fast scroll GPU mulus
+  // Gaya CSS ala WhatsApp Android: satu panel aktif penuh 100% lebar + scroll ringan tanpa terhambat gambar
   var styleId = 'duawa-mobile-style';
   if (!document.getElementById(styleId)) {
     var style = document.createElement('style');
@@ -44,6 +44,25 @@
       '  overscroll-behavior: contain !important;',
       '  will-change: scroll-position !important;',
       '  transform: translateZ(0) !important;',
+      '  contain: strict !important;',
+      '}',
+      '#pane-side [role="listitem"], #pane-side [role="row"] {',
+      '  contain: layout style paint !important;',
+      '}',
+      '#main [role="row"], #main .message-in, #main .message-out {',
+      '  contain: layout style !important;',
+      '}',
+      '#side img, #main img {',
+      '  content-visibility: auto !important;',
+      '  contain: layout paint !important;',
+      '  transition: none !important;',
+      '}',
+      'body.duawa-scrolling #pane-side *, body.duawa-scrolling #main * {',
+      '  transition: none !important;',
+      '  animation: none !important;',
+      '}',
+      'body.duawa-scrolling #side img, body.duawa-scrolling #main img, body.duawa-scrolling #main video {',
+      '  pointer-events: none !important;',
       '}',
       '[data-duawa-root="1"] {',
       '  width: 100% !important;',
@@ -182,22 +201,56 @@
 
   var forceList = false;
   var profileOpen = false;
-  var rafPending = false;
+  var isScrolling = false;
+  var scrollIdleTimer = null;
+  var mutationTimer = null;
+  var pendingForce = false;
+  var lastLayoutKey = '';
   var savedRailEl = null;
 
-  function optimizeImagesForFastScroll() {
-    var imgs = document.querySelectorAll('img:not([data-duawa-opt="1"])');
+  function markImageAttrs(img) {
+    if (!img || img.nodeType !== 1 || img.tagName !== 'IMG') return;
+    if (img.getAttribute('data-duawa-opt') === '1') return;
+    img.setAttribute('data-duawa-opt', '1');
+    img.setAttribute('decoding', 'async');
+    img.setAttribute('loading', 'lazy');
+    img.setAttribute('fetchpriority', 'low');
+  }
+
+  function optimizeImagesInNode(root) {
+    if (!root) return;
+    if (root.nodeType === 1 && root.tagName === 'IMG') {
+      markImageAttrs(root);
+      return;
+    }
+    if (!root.querySelectorAll) return;
+    var imgs = root.querySelectorAll('img:not([data-duawa-opt="1"])');
     for (var i = 0; i < imgs.length; i++) {
-      var img = imgs[i];
-      img.setAttribute('data-duawa-opt', '1');
-      if (!img.hasAttribute('decoding')) {
-        img.setAttribute('decoding', 'async');
-      }
-      if (!img.hasAttribute('loading')) {
-        img.setAttribute('loading', 'lazy');
-      }
+      markImageAttrs(imgs[i]);
     }
   }
+
+  // Tandai state scrolling aktif agar layout/observer tidak menghambat gerak scroll & pemuatan gambar
+  function onAnyScroll() {
+    if (!isScrolling) {
+      isScrolling = true;
+      document.body.classList.add('duawa-scrolling');
+    }
+    if (scrollIdleTimer) {
+      clearTimeout(scrollIdleTimer);
+    }
+    scrollIdleTimer = setTimeout(function () {
+      isScrolling = false;
+      document.body.classList.remove('duawa-scrolling');
+      optimizeImagesInNode(document);
+      if (pendingForce) {
+        updateLayout(true);
+      }
+    }, 150);
+  }
+
+  document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+  document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
     var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain]');
@@ -288,7 +341,6 @@
         return b;
       }
     }
-    // Fallback: di rail kiri WhatsApp Web, tombol profil adalah tombol terakhir yang memuat foto avatar <img>
     for (var j = candidates.length - 1; j >= 0; j--) {
       if (candidates[j].querySelector('img')) {
         return candidates[j];
@@ -345,10 +397,9 @@
         profileOpen = true;
         forceList = true;
         target.click();
-        setTimeout(scheduleUpdate, 60);
-        setTimeout(scheduleUpdate, 220);
+        setTimeout(function () { updateLayout(true); }, 60);
+        setTimeout(function () { updateLayout(true); }, 220);
       } else {
-        // Fallback: buka menu titik tiga di header daftar chat bila tombol profil rail belum termuat
         var hdrBtns = header.querySelectorAll('button, [role="button"]');
         for (var i = 0; i < hdrBtns.length; i++) {
           var lbl = ((hdrBtns[i].getAttribute('aria-label') || '') + ' ' + (hdrBtns[i].getAttribute('title') || '')).toLowerCase();
@@ -360,7 +411,6 @@
       }
     }, true);
 
-    // Sisipkan tepat di samping tombol "Chat baru" (+)
     var newChatBtn = null;
     var hdrButtons = header.querySelectorAll('button, [role="button"]');
     for (var i = 0; i < hdrButtons.length; i++) {
@@ -405,15 +455,21 @@
     header.insertBefore(btn, header.firstChild);
   }
 
-  function updateLayout() {
-    rafPending = false;
-    optimizeImagesForFastScroll();
+  function updateLayout(force) {
+    if (isScrolling && !force) {
+      pendingForce = true;
+      return;
+    }
+    pendingForce = false;
 
     var sideEl = document.getElementById('side');
     var mainEl = document.getElementById('main');
 
-    // Mode layar QR / login: jangan sembunyikan elemen, cukup rapikan agar pas di lebar HP
+    // Mode layar QR / login
     if (!sideEl && !mainEl) {
+      var loginKey = 'login';
+      if (!force && lastLayoutKey === loginKey) return;
+      lastLayoutKey = loginKey;
       clearMarkers();
       document.body.classList.remove('duawa-in-chat');
       document.body.classList.add('duawa-login-mode');
@@ -422,15 +478,26 @@
       return;
     }
 
-    document.body.classList.remove('duawa-login-mode');
-
     var inChat = !forceList && !!mainEl;
     if (!mainEl) {
       forceList = false;
       inChat = false;
     }
 
+    // Lewati reflow penuh jika struktur utama belum berubah (kunci kelancaran scroll saat gambar dimuat)
+    var hasFlexRoot = !!document.querySelector('[data-duawa-flex-root="1"]');
+    var hasBack = !inChat || !!document.getElementById('duawa-mobile-back');
+    var hasProfile = !sideEl || !!document.getElementById('duawa-profile-btn');
+    var nextKey = (sideEl ? 'S' : '-') + (mainEl ? 'M' : '-') + (inChat ? 'C' : 'L') + (profileOpen ? 'P' : '-') + '|' + (mainEl && mainEl.parentElement ? mainEl.parentElement.children.length : 0);
+
+    if (!force && nextKey === lastLayoutKey && hasFlexRoot && hasBack && hasProfile) {
+      return;
+    }
+    lastLayoutKey = nextKey;
+
+    document.body.classList.remove('duawa-login-mode');
     clearMarkers();
+
     if (inChat) {
       document.body.classList.add('duawa-in-chat');
       ensureBackButton(mainEl);
@@ -453,7 +520,6 @@
           anc = anc.parentElement;
         }
 
-        // Di level root, hanya SATU panel yang boleh tampil penuh 100%; semua panel lain disembunyikan
         var activeMainChild = null;
         var profileDrawerChild = null;
         for (var i = 0; i < root.children.length; i++) {
@@ -478,7 +544,6 @@
               profileDrawerChild = child;
               child.setAttribute('data-duawa-pane', 'active');
             } else {
-              // Selalu sembunyikan sibling tambahan (splash "Unduh..." atau drawer kosong) agar chat tidak terbagi 2-3 kolom
               child.setAttribute('data-duawa-pane', 'hidden');
             }
           }
@@ -488,7 +553,6 @@
           info.sidePane.setAttribute('data-duawa-pane', 'hidden');
         }
 
-        // Pastikan seluruh rantai pembungkus dari #main ke root melebar 100% dan bebas kolom kosong
         if (inChat && mainEl && activeMainChild) {
           var cur = mainEl;
           while (cur && cur !== root) {
@@ -509,13 +573,21 @@
     }
   }
 
-  function scheduleUpdate() {
-    if (rafPending) return;
-    rafPending = true;
-    window.requestAnimationFrame(updateLayout);
+  function scheduleUpdate(force) {
+    if (isScrolling && !force) {
+      pendingForce = true;
+      return;
+    }
+    if (mutationTimer) return;
+    mutationTimer = setTimeout(function () {
+      mutationTimer = null;
+      updateLayout(!!force);
+    }, 90);
   }
 
-  window.__duawaUpdateMobileLayout = scheduleUpdate;
+  window.__duawaUpdateMobileLayout = function (force) {
+    updateLayout(!!force);
+  };
 
   window.__duawaCloseChat = function () {
     if (profileOpen) {
@@ -523,7 +595,7 @@
       try {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
       } catch (e) {}
-      updateLayout();
+      updateLayout(true);
       return true;
     }
     var mainEl = document.getElementById('main');
@@ -532,7 +604,7 @@
       try {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
       } catch (e) {}
-      updateLayout();
+      updateLayout(true);
       return true;
     }
     return false;
@@ -542,10 +614,9 @@
     var target = e.target;
     if (!target || !target.closest) return;
 
-    // Deteksi jika tombol kembali bawaan drawer profil diklik
     if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {
       profileOpen = false;
-      setTimeout(scheduleUpdate, 60);
+      setTimeout(function () { updateLayout(true); }, 60);
       return;
     }
 
@@ -557,14 +628,39 @@
     if (row) {
       forceList = false;
       profileOpen = false;
-      setTimeout(scheduleUpdate, 60);
-      setTimeout(scheduleUpdate, 220);
+      setTimeout(function () { updateLayout(true); }, 60);
+      setTimeout(function () { updateLayout(true); }, 220);
     }
   }, true);
 
-  var observer = new MutationObserver(scheduleUpdate);
+  // Optimasi hanya node gambar baru & hindari memicu reflow layout berulang saat scroll
+  var observer = new MutationObserver(function (mutations) {
+    var structuralChange = false;
+    for (var i = 0; i < mutations.length; i++) {
+      var added = mutations[i].addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        var n = added[j];
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === 'IMG') {
+          markImageAttrs(n);
+          continue;
+        }
+        optimizeImagesInNode(n);
+        if (n.id === 'side' || n.id === 'main' || (n.querySelector && n.querySelector('#side, #main'))) {
+          structuralChange = true;
+        }
+      }
+    }
+    if (structuralChange) {
+      scheduleUpdate(false);
+    }
+  });
   observer.observe(document.body, { childList: true, subtree: true });
 
-  window.addEventListener('resize', scheduleUpdate);
-  updateLayout();
+  window.addEventListener('resize', function () {
+    updateLayout(true);
+  });
+
+  optimizeImagesInNode(document);
+  updateLayout(true);
 })();

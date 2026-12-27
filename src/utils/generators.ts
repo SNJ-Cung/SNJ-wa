@@ -835,7 +835,7 @@ android.nonTransitiveRClass=true
   const androidMobileViewJs = `(function () {
   if (window.__duawaMobileInit) {
     if (window.__duawaUpdateMobileLayout) {
-      window.__duawaUpdateMobileLayout();
+      window.__duawaUpdateMobileLayout(true);
     }
     return;
   }
@@ -876,6 +876,25 @@ android.nonTransitiveRClass=true
       '  overscroll-behavior: contain !important;',
       '  will-change: scroll-position !important;',
       '  transform: translateZ(0) !important;',
+      '  contain: strict !important;',
+      '}',
+      '#pane-side [role="listitem"], #pane-side [role="row"] {',
+      '  contain: layout style paint !important;',
+      '}',
+      '#main [role="row"], #main .message-in, #main .message-out {',
+      '  contain: layout style !important;',
+      '}',
+      '#side img, #main img {',
+      '  content-visibility: auto !important;',
+      '  contain: layout paint !important;',
+      '  transition: none !important;',
+      '}',
+      'body.duawa-scrolling #pane-side *, body.duawa-scrolling #main * {',
+      '  transition: none !important;',
+      '  animation: none !important;',
+      '}',
+      'body.duawa-scrolling #side img, body.duawa-scrolling #main img, body.duawa-scrolling #main video {',
+      '  pointer-events: none !important;',
       '}',
       '[data-duawa-root="1"] {',
       '  width: 100% !important;',
@@ -1014,22 +1033,55 @@ android.nonTransitiveRClass=true
 
   var forceList = false;
   var profileOpen = false;
-  var rafPending = false;
+  var isScrolling = false;
+  var scrollIdleTimer = null;
+  var mutationTimer = null;
+  var pendingForce = false;
+  var lastLayoutKey = '';
   var savedRailEl = null;
 
-  function optimizeImagesForFastScroll() {
-    var imgs = document.querySelectorAll('img:not([data-duawa-opt="1"])');
+  function markImageAttrs(img) {
+    if (!img || img.nodeType !== 1 || img.tagName !== 'IMG') return;
+    if (img.getAttribute('data-duawa-opt') === '1') return;
+    img.setAttribute('data-duawa-opt', '1');
+    img.setAttribute('decoding', 'async');
+    img.setAttribute('loading', 'lazy');
+    img.setAttribute('fetchpriority', 'low');
+  }
+
+  function optimizeImagesInNode(root) {
+    if (!root) return;
+    if (root.nodeType === 1 && root.tagName === 'IMG') {
+      markImageAttrs(root);
+      return;
+    }
+    if (!root.querySelectorAll) return;
+    var imgs = root.querySelectorAll('img:not([data-duawa-opt="1"])');
     for (var i = 0; i < imgs.length; i++) {
-      var img = imgs[i];
-      img.setAttribute('data-duawa-opt', '1');
-      if (!img.hasAttribute('decoding')) {
-        img.setAttribute('decoding', 'async');
-      }
-      if (!img.hasAttribute('loading')) {
-        img.setAttribute('loading', 'lazy');
-      }
+      markImageAttrs(imgs[i]);
     }
   }
+
+  function onAnyScroll() {
+    if (!isScrolling) {
+      isScrolling = true;
+      document.body.classList.add('duawa-scrolling');
+    }
+    if (scrollIdleTimer) {
+      clearTimeout(scrollIdleTimer);
+    }
+    scrollIdleTimer = setTimeout(function () {
+      isScrolling = false;
+      document.body.classList.remove('duawa-scrolling');
+      optimizeImagesInNode(document);
+      if (pendingForce) {
+        updateLayout(true);
+      }
+    }, 150);
+  }
+
+  document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+  document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
     var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain]');
@@ -1176,8 +1228,8 @@ android.nonTransitiveRClass=true
         profileOpen = true;
         forceList = true;
         target.click();
-        setTimeout(scheduleUpdate, 60);
-        setTimeout(scheduleUpdate, 220);
+        setTimeout(function () { updateLayout(true); }, 60);
+        setTimeout(function () { updateLayout(true); }, 220);
       } else {
         var hdrBtns = header.querySelectorAll('button, [role="button"]');
         for (var i = 0; i < hdrBtns.length; i++) {
@@ -1234,14 +1286,20 @@ android.nonTransitiveRClass=true
     header.insertBefore(btn, header.firstChild);
   }
 
-  function updateLayout() {
-    rafPending = false;
-    optimizeImagesForFastScroll();
+  function updateLayout(force) {
+    if (isScrolling && !force) {
+      pendingForce = true;
+      return;
+    }
+    pendingForce = false;
 
     var sideEl = document.getElementById('side');
     var mainEl = document.getElementById('main');
 
     if (!sideEl && !mainEl) {
+      var loginKey = 'login';
+      if (!force && lastLayoutKey === loginKey) return;
+      lastLayoutKey = loginKey;
       clearMarkers();
       document.body.classList.remove('duawa-in-chat');
       document.body.classList.add('duawa-login-mode');
@@ -1250,15 +1308,25 @@ android.nonTransitiveRClass=true
       return;
     }
 
-    document.body.classList.remove('duawa-login-mode');
-
     var inChat = !forceList && !!mainEl;
     if (!mainEl) {
       forceList = false;
       inChat = false;
     }
 
+    var hasFlexRoot = !!document.querySelector('[data-duawa-flex-root="1"]');
+    var hasBack = !inChat || !!document.getElementById('duawa-mobile-back');
+    var hasProfile = !sideEl || !!document.getElementById('duawa-profile-btn');
+    var nextKey = (sideEl ? 'S' : '-') + (mainEl ? 'M' : '-') + (inChat ? 'C' : 'L') + (profileOpen ? 'P' : '-') + '|' + (mainEl && mainEl.parentElement ? mainEl.parentElement.children.length : 0);
+
+    if (!force && nextKey === lastLayoutKey && hasFlexRoot && hasBack && hasProfile) {
+      return;
+    }
+    lastLayoutKey = nextKey;
+
+    document.body.classList.remove('duawa-login-mode');
     clearMarkers();
+
     if (inChat) {
       document.body.classList.add('duawa-in-chat');
       ensureBackButton(mainEl);
@@ -1334,13 +1402,21 @@ android.nonTransitiveRClass=true
     }
   }
 
-  function scheduleUpdate() {
-    if (rafPending) return;
-    rafPending = true;
-    window.requestAnimationFrame(updateLayout);
+  function scheduleUpdate(force) {
+    if (isScrolling && !force) {
+      pendingForce = true;
+      return;
+    }
+    if (mutationTimer) return;
+    mutationTimer = setTimeout(function () {
+      mutationTimer = null;
+      updateLayout(!!force);
+    }, 90);
   }
 
-  window.__duawaUpdateMobileLayout = scheduleUpdate;
+  window.__duawaUpdateMobileLayout = function (force) {
+    updateLayout(!!force);
+  };
 
   window.__duawaCloseChat = function () {
     if (profileOpen) {
@@ -1348,7 +1424,7 @@ android.nonTransitiveRClass=true
       try {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
       } catch (e) {}
-      updateLayout();
+      updateLayout(true);
       return true;
     }
     var mainEl = document.getElementById('main');
@@ -1357,7 +1433,7 @@ android.nonTransitiveRClass=true
       try {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
       } catch (e) {}
-      updateLayout();
+      updateLayout(true);
       return true;
     }
     return false;
@@ -1369,7 +1445,7 @@ android.nonTransitiveRClass=true
 
     if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {
       profileOpen = false;
-      setTimeout(scheduleUpdate, 60);
+      setTimeout(function () { updateLayout(true); }, 60);
       return;
     }
 
@@ -1381,16 +1457,40 @@ android.nonTransitiveRClass=true
     if (row) {
       forceList = false;
       profileOpen = false;
-      setTimeout(scheduleUpdate, 60);
-      setTimeout(scheduleUpdate, 220);
+      setTimeout(function () { updateLayout(true); }, 60);
+      setTimeout(function () { updateLayout(true); }, 220);
     }
   }, true);
 
-  var observer = new MutationObserver(scheduleUpdate);
+  var observer = new MutationObserver(function (mutations) {
+    var structuralChange = false;
+    for (var i = 0; i < mutations.length; i++) {
+      var added = mutations[i].addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        var n = added[j];
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === 'IMG') {
+          markImageAttrs(n);
+          continue;
+        }
+        optimizeImagesInNode(n);
+        if (n.id === 'side' || n.id === 'main' || (n.querySelector && n.querySelector('#side, #main'))) {
+          structuralChange = true;
+        }
+      }
+    }
+    if (structuralChange) {
+      scheduleUpdate(false);
+    }
+  });
   observer.observe(document.body, { childList: true, subtree: true });
 
-  window.addEventListener('resize', scheduleUpdate);
-  updateLayout();
+  window.addEventListener('resize', function () {
+    updateLayout(true);
+  });
+
+  optimizeImagesInNode(document);
+  updateLayout(true);
 })();
 `;
 
