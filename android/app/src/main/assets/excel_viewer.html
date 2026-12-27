@@ -20,23 +20,26 @@
       flex-direction: column;
       width: 100%;
       height: 100%;
+      position: relative;
     }
     .search-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
+      gap: 5px;
+      padding: 6px 8px;
       background: #ffffff;
       border-bottom: 1px solid #e2e6ea;
       flex-shrink: 0;
+      position: relative;
+      z-index: 20;
     }
     .search-bar input {
       flex: 1;
-      min-width: 0;
+      min-width: 60px;
       border: 1px solid #d5dbe2;
       border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 13px;
+      padding: 5px 8px;
+      font-size: 12.5px;
       color: #111820;
       background: #f8fafb;
       outline: none;
@@ -45,15 +48,29 @@
       border-color: #0f7a53;
       background: #ffffff;
     }
-    .meta {
-      font-size: 11px;
-      color: #64748b;
+    .tool-btn {
+      height: 29px;
+      border: 1px solid #d5dbe2;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
       white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+    }
+    .tool-btn.active {
+      border-color: #0f7a53;
+      background: #e9f5ef;
+      color: #0f7a53;
     }
     .zoom-btn {
-      width: 28px;
-      height: 28px;
+      width: 27px;
+      height: 29px;
       border: 1px solid #d5dbe2;
       background: #ffffff;
       color: #334155;
@@ -64,6 +81,94 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+    }
+    .meta-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 10px;
+      background: #f8fafb;
+      border-bottom: 1px solid #e2e6ea;
+      font-size: 11px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .meta-strip.visible { display: flex; }
+    .meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-link {
+      border: 0;
+      background: transparent;
+      color: #0f7a53;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 4px;
+    }
+    .mini-link:disabled {
+      color: #94a3b8;
+    }
+    .freeze-panel {
+      display: none;
+      position: absolute;
+      top: 42px;
+      right: 8px;
+      z-index: 35;
+      width: 248px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      padding: 10px 12px;
+    }
+    .freeze-panel.open { display: block; }
+    .freeze-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #111820;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .freeze-group {
+      margin-bottom: 8px;
+    }
+    .freeze-group:last-child { margin-bottom: 0; }
+    .freeze-label {
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .seg-row {
+      display: flex;
+      gap: 4px;
+    }
+    .seg-btn {
+      flex: 1;
+      border: 1px solid #d5dbe2;
+      background: #f8fafb;
+      color: #334155;
+      border-radius: 6px;
+      padding: 5px 0;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .seg-btn.active {
+      border-color: #0f7a53;
+      background: #0f7a53;
+      color: #ffffff;
+    }
+    .freeze-hint {
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 6px;
+      line-height: 1.35;
     }
     .grid-wrap {
       flex: 1;
@@ -131,42 +236,53 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       user-select: text;
+      background: #ffffff;
     }
-    thead th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      background: #e9f5ef;
-      color: #0e4d35;
+    th.col-letter {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11px;
       font-weight: 700;
-      border-bottom: 1.5px solid #0f7a53;
+      text-align: center;
+      padding: 4px 8px;
+      border-bottom: 1px solid #cbd5e1;
     }
     .row-num {
-      position: sticky;
-      left: 0;
-      z-index: 1;
       background: #f1f5f9;
       color: #64748b;
       font-variant-numeric: tabular-nums;
       text-align: right;
       font-size: 11px;
-      min-width: 38px;
-      max-width: 48px;
+      min-width: 36px;
+      max-width: 46px;
       border-right: 1.5px solid #cbd5e1;
       padding: 6px 6px;
     }
-    thead .row-num {
-      z-index: 3;
-      background: #d7eee2;
-      color: #0e4d35;
-    }
-    tbody tr:nth-child(even) td:not(.row-num) {
+    tbody tr:nth-child(even) td:not(.row-num):not(.frozen-col) {
       background: #fafbfb;
+    }
+    td.frozen-row {
+      background: #e9f5ef !important;
+      color: #0e4d35;
+      font-weight: 700;
+    }
+    td.frozen-col {
+      background: #f4faf7 !important;
+    }
+    td.frozen-row.frozen-col {
+      background: #d7eee2 !important;
+    }
+    .freeze-edge-bottom {
+      border-bottom: 2px solid #0f7a53 !important;
+    }
+    .freeze-edge-right {
+      border-right: 2px solid #0f7a53 !important;
     }
     td.selected {
       outline: 2px solid #0f7a53;
       outline-offset: -2px;
-      background: #e9f5ef !important;
+      background: #dff3e9 !important;
+      z-index: 4;
     }
     .load-more {
       display: block;
@@ -179,16 +295,23 @@
       font-size: 12.5px;
       font-weight: 600;
     }
-    .preview-bar {
+    /* Panel aksi sel: Copy, Paste, Edit */
+    .cell-panel {
       display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
       background: #f8fafb;
-      border-top: 1px solid #d5dbe2;
+      border-top: 1.5px solid #cbd5e1;
       flex-shrink: 0;
+      z-index: 15;
     }
-    .preview-bar.visible { display: flex; }
+    .cell-panel.visible { display: flex; }
+    .cell-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
     .cell-ref {
       font-family: ui-monospace, monospace;
       font-size: 11px;
@@ -208,14 +331,75 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .copy-btn {
+    .close-cell {
       border: 0;
-      border-radius: 5px;
+      background: transparent;
+      color: #64748b;
+      font-size: 16px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .cell-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .act-btn {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #111820;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .act-btn.primary {
+      border-color: #0f7a53;
       background: #0f7a53;
       color: #ffffff;
-      font-size: 11.5px;
+    }
+    .act-btn:active {
+      opacity: 0.78;
+    }
+    .edit-row {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .edit-row.visible { display: flex; }
+    .edit-row input {
+      flex: 1;
+      min-width: 0;
+      border: 1.5px solid #0f7a53;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 13px;
+      color: #111820;
+      background: #ffffff;
+      outline: none;
+    }
+    .edit-save {
+      border: 0;
+      border-radius: 6px;
+      background: #0f7a53;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      flex-shrink: 0;
+    }
+    .edit-cancel {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 7px 10px;
       flex-shrink: 0;
     }
     .sheet-tabs {
@@ -247,15 +431,68 @@
       color: #ffffff;
       font-weight: 600;
     }
+    .toast {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 108px;
+      transform: translateX(-50%);
+      background: #1f2c34;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.show { display: block; }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="search-bar" id="searchBar" style="display:none;">
-      <input type="search" id="searchInput" placeholder="Cari teks atau angka di sheet..." />
-      <span class="meta" id="rowMeta">0 baris</span>
+      <input type="search" id="searchInput" placeholder="Cari di sheet..." />
+      <button type="button" class="tool-btn active" id="btnFreeze">Freeze</button>
       <button type="button" class="zoom-btn" id="zoomOut" aria-label="Perkecil">−</button>
       <button type="button" class="zoom-btn" id="zoomIn" aria-label="Perbesar">+</button>
+    </div>
+
+    <div class="meta-strip" id="metaStrip">
+      <span id="rowMeta">0 baris</span>
+      <span class="meta-right">
+        <button type="button" class="mini-link" id="btnUndo" disabled>↶ Undo</button>
+        <button type="button" class="mini-link" id="btnExport">Ekspor CSV</button>
+      </span>
+    </div>
+
+    <div class="freeze-panel" id="freezePanel">
+      <div class="freeze-title">
+        <span>Pengaturan Freeze</span>
+        <button type="button" class="close-cell" id="closeFreeze" aria-label="Tutup">×</button>
+      </div>
+      <div class="freeze-group">
+        <div class="freeze-label">Bekukan Baris Atas</div>
+        <div class="seg-row" id="freezeRowBtns">
+          <button type="button" class="seg-btn" data-val="0">0</button>
+          <button type="button" class="seg-btn active" data-val="1">1</button>
+          <button type="button" class="seg-btn" data-val="2">2</button>
+          <button type="button" class="seg-btn" data-val="3">3</button>
+        </div>
+      </div>
+      <div class="freeze-group">
+        <div class="freeze-label">Bekukan Kolom Kiri</div>
+        <div class="seg-row" id="freezeColBtns">
+          <button type="button" class="seg-btn active" data-val="0">0</button>
+          <button type="button" class="seg-btn" data-val="1">1</button>
+          <button type="button" class="seg-btn" data-val="2">2</button>
+          <button type="button" class="seg-btn" data-val="3">3</button>
+        </div>
+      </div>
+      <div class="freeze-hint">
+        Baris dan kolom yang dibekukan tetap terlihat saat tabel digeser (ditandai garis hijau).
+      </div>
     </div>
 
     <div class="grid-wrap" id="gridWrap">
@@ -266,13 +503,26 @@
       </div>
     </div>
 
-    <div class="preview-bar" id="previewBar">
-      <span class="cell-ref" id="cellRef">A1</span>
-      <span class="cell-val" id="cellVal"></span>
-      <button type="button" class="copy-btn" id="copyBtn">Salin</button>
+    <div class="cell-panel" id="cellPanel">
+      <div class="cell-top">
+        <span class="cell-ref" id="cellRef">A1</span>
+        <span class="cell-val" id="cellVal"></span>
+        <button type="button" class="close-cell" id="closeCell" aria-label="Tutup panel sel">×</button>
+      </div>
+      <div class="cell-actions" id="cellActions">
+        <button type="button" class="act-btn primary" id="btnCopy">Copy</button>
+        <button type="button" class="act-btn" id="btnPaste">Paste</button>
+        <button type="button" class="act-btn" id="btnEdit">Edit</button>
+      </div>
+      <div class="edit-row" id="editRow">
+        <input type="text" id="editInput" placeholder="Masukkan isi sel..." />
+        <button type="button" class="edit-save" id="btnEditSave">Simpan</button>
+        <button type="button" class="edit-cancel" id="btnEditCancel">Batal</button>
+      </div>
     </div>
 
     <div class="sheet-tabs" id="sheetTabs"></div>
+    <div class="toast" id="toast"></div>
   </div>
 
   <script>
@@ -282,18 +532,76 @@
       var searchTerm = '';
       var renderLimit = 400;
       var cellFontSize = 12.5;
-      var selectedTd = null;
-      var selectedText = '';
+      var freezeRows = 1;
+      var freezeCols = 0;
+      var undoStack = [];
+      var toastTimer = null;
+
+      var selected = null; // { origRow, colIdx, el }
 
       var searchBar = document.getElementById('searchBar');
       var searchInput = document.getElementById('searchInput');
+      var metaStrip = document.getElementById('metaStrip');
       var rowMeta = document.getElementById('rowMeta');
+      var btnUndo = document.getElementById('btnUndo');
+      var btnExport = document.getElementById('btnExport');
+      var btnFreeze = document.getElementById('btnFreeze');
+      var freezePanel = document.getElementById('freezePanel');
+      var closeFreeze = document.getElementById('closeFreeze');
       var gridWrap = document.getElementById('gridWrap');
-      var previewBar = document.getElementById('previewBar');
+      var cellPanel = document.getElementById('cellPanel');
       var cellRef = document.getElementById('cellRef');
       var cellVal = document.getElementById('cellVal');
-      var copyBtn = document.getElementById('copyBtn');
+      var cellActions = document.getElementById('cellActions');
+      var editRow = document.getElementById('editRow');
+      var editInput = document.getElementById('editInput');
       var sheetTabs = document.getElementById('sheetTabs');
+      var toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 1400);
+      }
+
+      function loadFreezePrefs() {
+        try {
+          if (window.ExcelBridge && typeof window.ExcelBridge.getFreeze === 'function') {
+            var raw = window.ExcelBridge.getFreeze();
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (typeof parsed.rows === 'number') freezeRows = Math.max(0, Math.min(3, parsed.rows));
+              if (typeof parsed.cols === 'number') freezeCols = Math.max(0, Math.min(3, parsed.cols));
+            }
+          }
+        } catch (e) {}
+        syncFreezeUI();
+      }
+
+      function saveFreezePrefs() {
+        try {
+          if (window.ExcelBridge && typeof window.ExcelBridge.saveFreeze === 'function') {
+            window.ExcelBridge.saveFreeze(freezeRows, freezeCols);
+          }
+        } catch (e) {}
+      }
+
+      function syncFreezeUI() {
+        var rBtns = document.querySelectorAll('#freezeRowBtns .seg-btn');
+        for (var i = 0; i < rBtns.length; i++) {
+          rBtns[i].classList.toggle('active', Number(rBtns[i].getAttribute('data-val')) === freezeRows);
+        }
+        var cBtns = document.querySelectorAll('#freezeColBtns .seg-btn');
+        for (var j = 0; j < cBtns.length; j++) {
+          cBtns[j].classList.toggle('active', Number(cBtns[j].getAttribute('data-val')) === freezeCols);
+        }
+        var active = freezeRows > 0 || freezeCols > 0;
+        btnFreeze.classList.toggle('active', active);
+        btnFreeze.textContent = active ? ('Freeze ' + freezeRows + 'B·' + freezeCols + 'K') : 'Freeze';
+      }
 
       function colLabel(idx) {
         var n = idx + 1;
@@ -304,6 +612,129 @@
           n = Math.floor((n - 1) / 26);
         }
         return out;
+      }
+
+      function getCurrentSheet() {
+        if (!workbook || !workbook.sheets) return null;
+        return workbook.sheets[activeSheetIdx] || null;
+      }
+
+      function getCellValue(origRow, colIdx) {
+        var sh = getCurrentSheet();
+        if (!sh || !sh.rows || !sh.rows[origRow]) return '';
+        var v = sh.rows[origRow][colIdx];
+        return v !== undefined && v !== null ? String(v) : '';
+      }
+
+      function updateCellValue(origRow, colIdx, newVal, recordUndo) {
+        var sh = getCurrentSheet();
+        if (!sh || !sh.rows) return;
+        while (sh.rows.length <= origRow) sh.rows.push([]);
+        var row = sh.rows[origRow];
+        while (row.length <= colIdx) row.push('');
+        var oldVal = row[colIdx] !== undefined ? String(row[colIdx]) : '';
+        if (recordUndo && oldVal !== newVal) {
+          undoStack.push({ sheetIdx: activeSheetIdx, row: origRow, col: colIdx, oldVal: oldVal });
+          if (undoStack.length > 50) undoStack.shift();
+          btnUndo.disabled = false;
+        }
+        row[colIdx] = newVal;
+        if (selected && selected.origRow === origRow && selected.colIdx === colIdx) {
+          if (selected.el) selected.el.textContent = newVal;
+          cellVal.textContent = newVal || '(kosong)';
+        }
+        requestAnimationFrame(applyStickyOffsets);
+      }
+
+      function applyStickyOffsets() {
+        var table = gridWrap.querySelector('table');
+        if (!table) return;
+
+        // Clear existing inline sticky offsets
+        var allCells = table.querySelectorAll('th, td');
+        for (var k = 0; k < allCells.length; k++) {
+          allCells[k].style.position = '';
+          allCells[k].style.top = '';
+          allCells[k].style.left = '';
+          allCells[k].style.zIndex = '';
+          allCells[k].classList.remove('frozen-row', 'frozen-col', 'freeze-edge-bottom', 'freeze-edge-right');
+        }
+
+        // Measure header row height (column letters A, B, C...)
+        var headerTr = table.querySelector('thead tr');
+        var headerH = headerTr ? headerTr.getBoundingClientRect().height : 0;
+
+        if (headerTr) {
+          for (var h = 0; h < headerTr.children.length; h++) {
+            var th = headerTr.children[h];
+            th.style.position = 'sticky';
+            th.style.top = '0px';
+            th.style.zIndex = h === 0 ? '9' : '6';
+            if (h === 0) {
+              th.style.left = '0px';
+            }
+          }
+        }
+
+        // Measure left offsets for row-number col (idx 0) and frozen data cols (1..freezeCols)
+        var colLefts = [0];
+        var refRow = headerTr || table.querySelector('tbody tr');
+        if (refRow) {
+          var accum = 0;
+          for (var c = 0; c <= freezeCols && c < refRow.children.length; c++) {
+            colLefts[c] = accum;
+            accum += refRow.children[c].getBoundingClientRect().width;
+          }
+        }
+
+        // Apply sticky left to column-letter header cells for frozen cols
+        if (headerTr) {
+          for (var fc = 1; fc <= freezeCols && fc < headerTr.children.length; fc++) {
+            var fth = headerTr.children[fc];
+            fth.style.left = colLefts[fc] + 'px';
+            fth.style.zIndex = '8';
+            if (fc === freezeCols) fth.classList.add('freeze-edge-right');
+          }
+        }
+
+        var bodyRows = table.querySelectorAll('tbody tr');
+        var topAccum = headerH;
+        for (var r = 0; r < bodyRows.length; r++) {
+          var tr = bodyRows[r];
+          var origRowIdx = Number(tr.getAttribute('data-orig-row'));
+          var isFrozenRow = origRowIdx >= 0 && origRowIdx < freezeRows;
+          var rowH = isFrozenRow ? tr.getBoundingClientRect().height : 0;
+          var isLastFrozenRow = isFrozenRow && origRowIdx === freezeRows - 1;
+
+          for (var ci = 0; ci < tr.children.length; ci++) {
+            var td = tr.children[ci];
+            var isRowNum = ci === 0;
+            var isFrozenCol = !isRowNum && ci <= freezeCols;
+            var isLastFrozenCol = isFrozenCol && ci === freezeCols;
+
+            if (isFrozenRow) td.classList.add('frozen-row');
+            if (isFrozenCol) td.classList.add('frozen-col');
+            if (isLastFrozenRow) td.classList.add('freeze-edge-bottom');
+            if (isLastFrozenCol) td.classList.add('freeze-edge-right');
+
+            if (isFrozenRow || isRowNum || isFrozenCol) {
+              td.style.position = 'sticky';
+              if (isFrozenRow) td.style.top = topAccum + 'px';
+              if (isRowNum) td.style.left = '0px';
+              else if (isFrozenCol) td.style.left = colLefts[ci] + 'px';
+
+              var z = 2;
+              if (isFrozenRow && (isRowNum || isFrozenCol)) z = 7;
+              else if (isFrozenRow) z = 5;
+              else if (isRowNum || isFrozenCol) z = 3;
+              td.style.zIndex = String(z);
+            }
+          }
+
+          if (isFrozenRow) {
+            topAccum += rowH;
+          }
+        }
       }
 
       function renderTabs() {
@@ -321,7 +752,7 @@
           btn.onclick = function () {
             activeSheetIdx = idx;
             renderLimit = 400;
-            previewBar.classList.remove('visible');
+            closeCellPanel();
             renderTabs();
             renderSheet();
           };
@@ -329,20 +760,46 @@
         });
       }
 
+      function selectCell(cellEl, origRow, colIdx) {
+        if (selected && selected.el) {
+          selected.el.classList.remove('selected');
+        }
+        selected = { origRow: origRow, colIdx: colIdx, el: cellEl };
+        cellEl.classList.add('selected');
+        var val = getCellValue(origRow, colIdx);
+        cellRef.textContent = colLabel(colIdx) + (origRow + 1);
+        cellVal.textContent = val || '(kosong)';
+        editRow.classList.remove('visible');
+        cellActions.style.display = 'flex';
+        cellPanel.classList.add('visible');
+        freezePanel.classList.remove('open');
+      }
+
+      function closeCellPanel() {
+        if (selected && selected.el) {
+          selected.el.classList.remove('selected');
+        }
+        selected = null;
+        editRow.classList.remove('visible');
+        cellActions.style.display = 'flex';
+        cellPanel.classList.remove('visible');
+      }
+
       function renderSheet() {
-        if (!workbook || !workbook.sheets || !workbook.sheets[activeSheetIdx]) return;
-        var sheet = workbook.sheets[activeSheetIdx];
+        var sheet = getCurrentSheet();
+        if (!sheet) return;
         var rows = sheet.rows || [];
         var colCount = sheet.colCount || 0;
+        if (colCount === 0 && rows.length > 0) colCount = rows[0].length;
         var q = searchTerm.trim().toLowerCase();
 
         var filtered = [];
         for (var r = 0; r < rows.length; r++) {
-          if (r === 0 || !q) {
-            filtered.push({ origRow: r, cells: rows[r] });
+          if (r < freezeRows || !q) {
+            filtered.push({ origRow: r, cells: rows[r] || [] });
             continue;
           }
-          var row = rows[r];
+          var row = rows[r] || [];
           var hit = false;
           for (var c = 0; c < row.length; c++) {
             if (String(row[c] || '').toLowerCase().indexOf(q) !== -1) {
@@ -353,34 +810,35 @@
           if (hit) filtered.push({ origRow: r, cells: row });
         }
 
-        var totalData = Math.max(0, filtered.length - 1);
-        rowMeta.textContent = totalData + ' baris' + (sheet.truncated ? '+' : '');
+        rowMeta.textContent = filtered.length + ' baris × ' + colCount + ' kolom' + (sheet.truncated ? '+' : '');
 
         var table = document.createElement('table');
         table.style.setProperty('--cell-size', cellFontSize + 'px');
 
+        // Column letters header (A, B, C...)
         var thead = document.createElement('thead');
         var hr = document.createElement('tr');
         var corner = document.createElement('th');
-        corner.className = 'row-num';
-        corner.textContent = '#';
+        corner.className = 'row-num col-letter';
+        corner.textContent = '';
         hr.appendChild(corner);
 
-        var headerCells = rows[0] || [];
         for (var hc = 0; hc < colCount; hc++) {
           var th = document.createElement('th');
-          var val = headerCells[hc];
-          th.textContent = val !== undefined && String(val).trim() !== '' ? String(val) : colLabel(hc);
+          th.className = 'col-letter';
+          th.textContent = colLabel(hc);
           hr.appendChild(th);
         }
         thead.appendChild(hr);
         table.appendChild(thead);
 
         var tbody = document.createElement('tbody');
-        var showCount = Math.min(filtered.length, renderLimit + 1);
-        for (var i = 1; i < showCount; i++) {
+        var showCount = Math.min(filtered.length, renderLimit);
+        for (var i = 0; i < showCount; i++) {
           var item = filtered[i];
           var tr = document.createElement('tr');
+          tr.setAttribute('data-orig-row', String(item.origRow));
+
           var numTd = document.createElement('td');
           numTd.className = 'row-num';
           numTd.textContent = String(item.origRow + 1);
@@ -388,19 +846,17 @@
 
           for (var cc = 0; cc < colCount; cc++) {
             var td = document.createElement('td');
-            var text = item.cells[cc] !== undefined ? String(item.cells[cc]) : '';
+            var text = item.cells[cc] !== undefined && item.cells[cc] !== null ? String(item.cells[cc]) : '';
             td.textContent = text;
-            (function (cellEl, colIdx, rowNum, cellTxt) {
+            if (selected && selected.origRow === item.origRow && selected.colIdx === cc) {
+              td.classList.add('selected');
+              selected.el = td;
+            }
+            (function (cellEl, origR, colI) {
               cellEl.addEventListener('click', function () {
-                if (selectedTd) selectedTd.classList.remove('selected');
-                selectedTd = cellEl;
-                selectedText = cellTxt;
-                cellEl.classList.add('selected');
-                cellRef.textContent = colLabel(colIdx) + rowNum;
-                cellVal.textContent = cellTxt || '(kosong)';
-                previewBar.classList.add('visible');
+                selectCell(cellEl, origR, colI);
               });
-            })(td, cc, item.origRow + 1, text);
+            })(td, item.origRow, cc);
             tr.appendChild(td);
           }
           tbody.appendChild(tr);
@@ -423,35 +879,183 @@
           };
           gridWrap.appendChild(moreBtn);
         }
+
+        requestAnimationFrame(applyStickyOffsets);
       }
 
+      // Event bindings
       searchInput.addEventListener('input', function () {
         searchTerm = searchInput.value || '';
         renderLimit = 400;
         renderSheet();
       });
 
+      btnFreeze.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        freezePanel.classList.toggle('open');
+      });
+
+      closeFreeze.addEventListener('click', function () {
+        freezePanel.classList.remove('open');
+      });
+
+      document.getElementById('freezeRowBtns').addEventListener('click', function (ev) {
+        var target = ev.target;
+        if (!target || !target.hasAttribute('data-val')) return;
+        freezeRows = Number(target.getAttribute('data-val')) || 0;
+        syncFreezeUI();
+        saveFreezePrefs();
+        renderSheet();
+        showToast('Freeze baris: ' + freezeRows);
+      });
+
+      document.getElementById('freezeColBtns').addEventListener('click', function (ev) {
+        var target = ev.target;
+        if (!target || !target.hasAttribute('data-val')) return;
+        freezeCols = Number(target.getAttribute('data-val')) || 0;
+        syncFreezeUI();
+        saveFreezePrefs();
+        applyStickyOffsets();
+        showToast('Freeze kolom: ' + freezeCols);
+      });
+
       document.getElementById('zoomIn').addEventListener('click', function () {
         cellFontSize = Math.min(20, cellFontSize + 1.5);
         var tbl = gridWrap.querySelector('table');
-        if (tbl) tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+        if (tbl) {
+          tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+          requestAnimationFrame(applyStickyOffsets);
+        }
       });
 
       document.getElementById('zoomOut').addEventListener('click', function () {
         cellFontSize = Math.max(9.5, cellFontSize - 1.5);
         var tbl = gridWrap.querySelector('table');
-        if (tbl) tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+        if (tbl) {
+          tbl.style.setProperty('--cell-size', cellFontSize + 'px');
+          requestAnimationFrame(applyStickyOffsets);
+        }
       });
 
-      copyBtn.addEventListener('click', function () {
+      document.getElementById('closeCell').addEventListener('click', closeCellPanel);
+
+      document.getElementById('btnCopy').addEventListener('click', function () {
+        if (!selected) return;
+        var val = getCellValue(selected.origRow, selected.colIdx);
         if (window.ExcelBridge && typeof window.ExcelBridge.copyText === 'function') {
-          window.ExcelBridge.copyText(selectedText || '');
+          window.ExcelBridge.copyText(val);
         } else if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(selectedText || '').catch(function () {});
+          navigator.clipboard.writeText(val).catch(function () {});
+          showToast('Sel disalin');
         }
-        var old = copyBtn.textContent;
-        copyBtn.textContent = 'Tersalin';
-        setTimeout(function () { copyBtn.textContent = old; }, 1100);
+      });
+
+      document.getElementById('btnPaste').addEventListener('click', function () {
+        if (!selected) return;
+        var handlePaste = function (text) {
+          if (text === null || text === undefined) {
+            showToast('Clipboard kosong');
+            return;
+          }
+          updateCellValue(selected.origRow, selected.colIdx, String(text), true);
+          showToast('Berhasil ditempel ke ' + colLabel(selected.colIdx) + (selected.origRow + 1));
+        };
+
+        if (window.ExcelBridge && typeof window.ExcelBridge.getClipboardText === 'function') {
+          try {
+            handlePaste(window.ExcelBridge.getClipboardText());
+          } catch (e) {
+            showToast('Gagal membaca clipboard');
+          }
+        } else if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(handlePaste).catch(function () {
+            showToast('Tidak dapat membaca clipboard');
+          });
+        }
+      });
+
+      document.getElementById('btnEdit').addEventListener('click', function () {
+        if (!selected) return;
+        editInput.value = getCellValue(selected.origRow, selected.colIdx);
+        cellActions.style.display = 'none';
+        editRow.classList.add('visible');
+        setTimeout(function () {
+          editInput.focus();
+          editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+        }, 40);
+      });
+
+      function commitEdit() {
+        if (!selected) return;
+        updateCellValue(selected.origRow, selected.colIdx, editInput.value, true);
+        editRow.classList.remove('visible');
+        cellActions.style.display = 'flex';
+        showToast('Sel diperbarui');
+      }
+
+      document.getElementById('btnEditSave').addEventListener('click', commitEdit);
+      document.getElementById('btnEditCancel').addEventListener('click', function () {
+        editRow.classList.remove('visible');
+        cellActions.style.display = 'flex';
+      });
+      editInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          commitEdit();
+        } else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          editRow.classList.remove('visible');
+          cellActions.style.display = 'flex';
+        }
+      });
+
+      btnUndo.addEventListener('click', function () {
+        if (undoStack.length === 0) return;
+        var last = undoStack.pop();
+        btnUndo.disabled = undoStack.length === 0;
+        if (activeSheetIdx !== last.sheetIdx) {
+          activeSheetIdx = last.sheetIdx;
+          renderTabs();
+        }
+        updateCellValue(last.row, last.col, last.oldVal, false);
+        renderSheet();
+        showToast('Perubahan dibatalkan');
+      });
+
+      function toCsvCell(val) {
+        var s = val !== undefined && val !== null ? String(val) : '';
+        if (s.indexOf('"') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      btnExport.addEventListener('click', function () {
+        var sheet = getCurrentSheet();
+        if (!sheet || !sheet.rows) return;
+        var lines = [];
+        for (var r = 0; r < sheet.rows.length; r++) {
+          var row = sheet.rows[r] || [];
+          var cells = [];
+          for (var c = 0; c < (sheet.colCount || row.length); c++) {
+            cells.push(toCsvCell(row[c]));
+          }
+          lines.push(cells.join(','));
+        }
+        var baseName = (workbook.fileName || 'DuaWA-Excel').replace(/\.[^.]+$/, '');
+        var safeSheet = (sheet.name || 'Data').replace(/[^a-zA-Z0-9-_]/g, '_');
+        var outName = baseName + '_' + safeSheet + '.csv';
+        if (window.ExcelBridge && typeof window.ExcelBridge.exportCsv === 'function') {
+          window.ExcelBridge.exportCsv(outName, lines.join('\r\n'));
+        } else {
+          showToast('Ekspor hanya tersedia di APK Android');
+        }
+      });
+
+      gridWrap.addEventListener('click', function () {
+        if (freezePanel.classList.contains('open')) {
+          freezePanel.classList.remove('open');
+        }
       });
 
       window.renderWorkbook = function (data) {
@@ -460,17 +1064,22 @@
         searchTerm = '';
         searchInput.value = '';
         renderLimit = 400;
-        selectedTd = null;
-        previewBar.classList.remove('visible');
+        undoStack = [];
+        btnUndo.disabled = true;
+        closeCellPanel();
+        loadFreezePrefs();
         searchBar.style.display = 'flex';
+        metaStrip.classList.add('visible');
         renderTabs();
         renderSheet();
       };
 
       window.showExcelError = function (msg) {
         searchBar.style.display = 'none';
+        metaStrip.classList.remove('visible');
+        freezePanel.classList.remove('open');
         sheetTabs.classList.remove('visible');
-        previewBar.classList.remove('visible');
+        closeCellPanel();
         gridWrap.innerHTML =
           '<div class="empty">' +
           '<div class="empty-icon">!</div>' +
@@ -482,8 +1091,10 @@
 
       window.showExcelLoading = function (name) {
         searchBar.style.display = 'none';
+        metaStrip.classList.remove('visible');
+        freezePanel.classList.remove('open');
         sheetTabs.classList.remove('visible');
-        previewBar.classList.remove('visible');
+        closeCellPanel();
         gridWrap.innerHTML =
           '<div class="empty">' +
           '<div class="empty-icon">...</div>' +
@@ -492,6 +1103,8 @@
           '</div>';
         gridWrap.querySelector('p').textContent = name || 'Mohon tunggu sebentar...';
       };
+
+      loadFreezePrefs();
     })();
   </script>
 </body>

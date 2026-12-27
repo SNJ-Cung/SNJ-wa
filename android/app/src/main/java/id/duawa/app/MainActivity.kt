@@ -61,6 +61,8 @@ class MainActivity : AppCompatActivity() {
     private val prefsName = "duawa_excel_prefs"
     private val prefLastExcelUri = "last_excel_uri"
     private val prefLastExcelName = "last_excel_name"
+    private val prefFreezeRows = "freeze_rows"
+    private val prefFreezeCols = "freeze_cols"
     private val desktopUserAgent =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
@@ -80,6 +82,7 @@ class MainActivity : AppCompatActivity() {
     private var isExcelVisible: Boolean = false
     private var isExcelViewerReady: Boolean = false
     private var pendingExcelJs: String? = null
+    private var pendingCsvContent: String? = null
     private var hasAttemptedAutoRestoreExcel: Boolean = false
     private val excelExecutor = Executors.newSingleThreadExecutor()
 
@@ -103,6 +106,35 @@ class MainActivity : AppCompatActivity() {
                 // Provider sementara tetap bisa dibaca pada sesi aktif ini
             }
             openExcelUri(uri, saveAsLast = true)
+        }
+    }
+
+    private val exportCsvLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        val content = pendingCsvContent
+        pendingCsvContent = null
+        if (uri != null && content != null) {
+            excelExecutor.execute {
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        // UTF-8 BOM agar karakter Indonesia terbaca rapi saat dibuka di Microsoft Excel
+                        out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                    }
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "File CSV berhasil disimpan", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Gagal menyimpan: ${e.message ?: "error"}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
         }
     }
 
@@ -361,6 +393,47 @@ class MainActivity : AppCompatActivity() {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("DuaWA Excel", text))
                 Toast.makeText(this@MainActivity, "Sel disalin", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        @JavascriptInterface
+        fun getClipboardText(): String {
+            return try {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val clip = clipboard.primaryClip
+                if (clip != null && clip.itemCount > 0) {
+                    clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: ""
+                } else {
+                    ""
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun saveFreeze(rows: Int, cols: Int) {
+            getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(prefFreezeRows, rows.coerceIn(0, 3))
+                .putInt(prefFreezeCols, cols.coerceIn(0, 3))
+                .apply()
+        }
+
+        @JavascriptInterface
+        fun getFreeze(): String {
+            val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            val rows = prefs.getInt(prefFreezeRows, 1).coerceIn(0, 3)
+            val cols = prefs.getInt(prefFreezeCols, 0).coerceIn(0, 3)
+            return JSONObject().put("rows", rows).put("cols", cols).toString()
+        }
+
+        @JavascriptInterface
+        fun exportCsv(suggestedName: String, csvContent: String) {
+            runOnUiThread {
+                pendingCsvContent = csvContent
+                val name = suggestedName.ifBlank { "DuaWA-Excel.csv" }
+                exportCsvLauncher.launch(name)
             }
         }
     }
