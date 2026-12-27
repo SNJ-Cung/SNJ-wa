@@ -2580,10 +2580,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install desktop dependencies
         run: npm install --no-audit --no-fund
       - name: Build Windows Installer & Portable (.exe)
