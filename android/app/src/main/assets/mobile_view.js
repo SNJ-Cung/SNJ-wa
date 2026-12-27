@@ -202,6 +202,7 @@
   var forceList = false;
   var profileOpen = false;
   var searchOpen = false;
+  var searchSuppressed = false;
   var isScrolling = false;
   var scrollIdleTimer = null;
   var mutationTimer = null;
@@ -254,13 +255,14 @@
   document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
       marked[i].removeAttribute('data-duawa-flex-root');
       marked[i].removeAttribute('data-duawa-rail');
       marked[i].removeAttribute('data-duawa-active-chain');
+      marked[i].removeAttribute('data-duawa-search-drawer');
     }
   }
 
@@ -490,7 +492,7 @@
     var hasBack = !inChat || !!document.getElementById('duawa-mobile-back');
     var hasProfile = !sideEl || !!document.getElementById('duawa-profile-btn');
     var drawerHint = inChat ? (document.querySelector('[data-testid*="search-messages"], [aria-label*="Cari pesan" i], [aria-label*="Search messages" i], [data-testid*="drawer-right"]') ? 'D' : '-') : '-';
-    var nextKey = (sideEl ? 'S' : '-') + (mainEl ? 'M' : '-') + (inChat ? 'C' : 'L') + (profileOpen ? 'P' : '-') + (searchOpen ? 'F' : '-') + drawerHint + '|' + (mainEl && mainEl.parentElement ? mainEl.parentElement.children.length : 0);
+    var nextKey = (sideEl ? 'S' : '-') + (mainEl ? 'M' : '-') + (inChat ? 'C' : 'L') + (profileOpen ? 'P' : '-') + (searchOpen ? 'F' : '-') + (searchSuppressed ? 'X' : '-') + drawerHint + '|' + (mainEl && mainEl.parentElement ? mainEl.parentElement.children.length : 0);
 
     if (!force && nextKey === lastLayoutKey && hasFlexRoot && hasBack && hasProfile) {
       return;
@@ -552,7 +554,8 @@
               child.setAttribute('data-duawa-pane', 'active');
             } else if (looksLikeChatDrawer) {
               chatDrawerChild = child;
-              child.setAttribute('data-duawa-pane', 'active');
+              child.setAttribute('data-duawa-search-drawer', '1');
+              child.setAttribute('data-duawa-pane', searchSuppressed ? 'hidden' : 'active');
             } else {
               child.setAttribute('data-duawa-pane', 'hidden');
             }
@@ -563,13 +566,21 @@
           info.sidePane.setAttribute('data-duawa-pane', 'hidden');
         }
 
+        var foundAnyDrawer = !!chatDrawerChild;
+
         // Jika bar/panel pencarian chat terbuka sebagai panel samping root, tampilkan penuh agar input langsung terlihat
         if (chatDrawerChild && activeMainChild) {
-          activeMainChild.setAttribute('data-duawa-pane', 'hidden');
-          searchOpen = true;
-          var dInput = chatDrawerChild.querySelector('input, [contenteditable="true"]');
-          if (dInput && document.activeElement !== dInput) {
-            try { dInput.focus(); } catch (e) {}
+          if (searchSuppressed) {
+            chatDrawerChild.setAttribute('data-duawa-pane', 'hidden');
+            activeMainChild.setAttribute('data-duawa-pane', 'active');
+            searchOpen = false;
+          } else {
+            activeMainChild.setAttribute('data-duawa-pane', 'hidden');
+            searchOpen = true;
+            var dInput = chatDrawerChild.querySelector('input, [contenteditable="true"]');
+            if (dInput && document.activeElement !== dInput) {
+              try { dInput.focus(); } catch (e) {}
+            }
           }
         } else if (inChat && mainEl && activeMainChild) {
           var nestedDrawer = null;
@@ -590,7 +601,8 @@
                   ) {
                     nestedDrawer = sib;
                     nestedDrawerOwner = cur;
-                    sib.setAttribute('data-duawa-pane', 'active');
+                    sib.setAttribute('data-duawa-search-drawer', '1');
+                    sib.setAttribute('data-duawa-pane', searchSuppressed ? 'hidden' : 'active');
                   }
                 }
               }
@@ -598,16 +610,22 @@
             cur = p;
           }
           if (nestedDrawer) {
-            searchOpen = true;
-            if (nestedDrawerOwner) {
-              nestedDrawerOwner.setAttribute('data-duawa-pane', 'hidden');
-              nestedDrawerOwner.removeAttribute('data-duawa-active-chain');
-            }
-            mainEl.setAttribute('data-duawa-pane', 'hidden');
-            mainEl.removeAttribute('data-duawa-active-chain');
-            var nInput = nestedDrawer.querySelector('input, [contenteditable="true"]');
-            if (nInput && document.activeElement !== nInput) {
-              try { nInput.focus(); } catch (e) {}
+            foundAnyDrawer = true;
+            if (searchSuppressed) {
+              nestedDrawer.setAttribute('data-duawa-pane', 'hidden');
+              searchOpen = false;
+            } else {
+              searchOpen = true;
+              if (nestedDrawerOwner) {
+                nestedDrawerOwner.setAttribute('data-duawa-pane', 'hidden');
+                nestedDrawerOwner.removeAttribute('data-duawa-active-chain');
+              }
+              mainEl.setAttribute('data-duawa-pane', 'hidden');
+              mainEl.removeAttribute('data-duawa-active-chain');
+              var nInput = nestedDrawer.querySelector('input, [contenteditable="true"]');
+              if (nInput && document.activeElement !== nInput) {
+                try { nInput.focus(); } catch (e) {}
+              }
             }
           } else if (searchOpen) {
             var inlineSearch = mainEl.querySelector('[role="search"] input, [data-testid*="search"] input, header input');
@@ -616,7 +634,36 @@
             }
           }
         }
+
+        if (!foundAnyDrawer && searchSuppressed) {
+          searchSuppressed = false;
+        }
       }
+    }
+  }
+
+  function closeSearchDrawerElement(drawerEl) {
+    var scope = drawerEl || document.querySelector('[data-duawa-search-drawer="1"]');
+    if (!scope || !scope.isConnected) return;
+    var active = document.activeElement;
+    if (active && scope.contains(active) && typeof active.blur === 'function') {
+      try { active.blur(); } catch (e) {}
+    }
+    var closeBtn = scope.querySelector(
+      'button[aria-label*="Tutup" i], button[aria-label*="Close" i], button[aria-label*="Kembali" i], button[aria-label*="Back" i], button[aria-label*="Batal" i], button[aria-label*="Cancel" i]'
+    );
+    if (!closeBtn) {
+      var hdr = scope.querySelector('header');
+      if (hdr) {
+        closeBtn = hdr.querySelector('button, [role="button"]');
+      }
+    }
+    if (closeBtn) {
+      try { closeBtn.click(); } catch (e) {}
+    } else {
+      try {
+        scope.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
+      } catch (e) {}
     }
   }
 
@@ -639,9 +686,10 @@
   window.__duawaCloseChat = function () {
     if (searchOpen) {
       searchOpen = false;
-      var closeBtn = document.querySelector('[data-duawa-pane="active"] button[aria-label*="Tutup" i], [data-duawa-pane="active"] button[aria-label*="Close" i], [data-duawa-pane="active"] button[aria-label*="Kembali" i], [data-duawa-pane="active"] button[aria-label*="Back" i]');
-      if (closeBtn) {
-        try { closeBtn.click(); } catch (e) {}
+      searchSuppressed = true;
+      var sDrawer = document.querySelector('[data-duawa-search-drawer="1"]');
+      if (sDrawer) {
+        closeSearchDrawerElement(sDrawer);
       } else {
         try {
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
@@ -661,6 +709,7 @@
     var mainEl = document.getElementById('main');
     if (document.body.classList.contains('duawa-in-chat') || (mainEl && !forceList)) {
       forceList = true;
+      searchSuppressed = false;
       try {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
       } catch (e) {}
@@ -680,34 +729,73 @@
       var lbl = ((clickedBtn.getAttribute('aria-label') || '') + ' ' + (clickedBtn.getAttribute('title') || '')).toLowerCase();
       var mainCheck = document.getElementById('main');
       if (mainCheck && mainCheck.contains(clickedBtn) && (lbl.indexOf('cari') !== -1 || lbl.indexOf('search') !== -1)) {
+        searchSuppressed = false;
         searchOpen = true;
         setTimeout(function () { updateLayout(true); }, 60);
         setTimeout(function () { updateLayout(true); }, 200);
         setTimeout(function () { updateLayout(true); }, 420);
         return;
       }
-      if (searchOpen && (lbl.indexOf('tutup') !== -1 || lbl.indexOf('close') !== -1 || lbl.indexOf('kembali') !== -1 || lbl.indexOf('back') !== -1)) {
+      if (searchOpen && (lbl.indexOf('tutup') !== -1 || lbl.indexOf('close') !== -1 || lbl.indexOf('kembali') !== -1 || lbl.indexOf('back') !== -1 || lbl.indexOf('batal') !== -1 || lbl.indexOf('cancel') !== -1)) {
         searchOpen = false;
+        searchSuppressed = true;
         setTimeout(function () { updateLayout(true); }, 60);
         return;
       }
     }
 
-    // Jika klik hasil pencarian di dalam panel pencarian chat, kembali ke isi chat
-    if (searchOpen) {
-      var activeDrawer = document.querySelector('[data-duawa-pane="active"]');
-      var mainNow = document.getElementById('main');
-      var isSeparateDrawer = activeDrawer && activeDrawer !== mainNow && (!mainNow || !activeDrawer.contains(mainNow));
-      if (isSeparateDrawer && activeDrawer.contains(target) && target.closest('[role="listitem"], [role="row"]')) {
-        setTimeout(function () {
-          searchOpen = false;
-          var dClose = activeDrawer.querySelector('button[aria-label*="Tutup" i], button[aria-label*="Close" i], button[aria-label*="Kembali" i], button[aria-label*="Back" i]');
-          if (dClose) {
-            try { dClose.click(); } catch (e) {}
+    // Jika klik hasil pesan/chat di bawah bar pencarian dalam panel pencarian chat, segera sembunyikan bar pencarian dan tampilkan chat penuh
+    var drawer = document.querySelector('[data-duawa-search-drawer="1"]');
+    if (drawer && drawer.contains(target) && !searchSuppressed) {
+      var inHeaderOrInput = target.closest('header, input, textarea, [contenteditable="true"], [role="search"], label');
+      var isControlBtn = false;
+      if (clickedBtn) {
+        var bLbl = ((clickedBtn.getAttribute('aria-label') || '') + ' ' + (clickedBtn.getAttribute('title') || '')).toLowerCase();
+        if (
+          bLbl.indexOf('tutup') !== -1 ||
+          bLbl.indexOf('close') !== -1 ||
+          bLbl.indexOf('kembali') !== -1 ||
+          bLbl.indexOf('back') !== -1 ||
+          bLbl.indexOf('hapus') !== -1 ||
+          bLbl.indexOf('clear') !== -1 ||
+          bLbl.indexOf('batal') !== -1 ||
+          bLbl.indexOf('cancel') !== -1 ||
+          bLbl.indexOf('kalender') !== -1 ||
+          bLbl.indexOf('calendar') !== -1 ||
+          bLbl.indexOf('tanggal') !== -1 ||
+          bLbl.indexOf('date') !== -1
+        ) {
+          isControlBtn = true;
+        }
+      }
+      if (!inHeaderOrInput && !isControlBtn) {
+        var dInputEl = drawer.querySelector('input, [contenteditable="true"]');
+        var isBelowInput = true;
+        if (dInputEl && typeof dInputEl.getBoundingClientRect === 'function' && typeof target.getBoundingClientRect === 'function') {
+          var inRect = dInputEl.getBoundingClientRect();
+          var tRect = target.getBoundingClientRect();
+          if (inRect.height > 0 && tRect.top < inRect.bottom - 2) {
+            isBelowInput = false;
           }
-          setTimeout(function () { updateLayout(true); }, 60);
-        }, 160);
-        return;
+        }
+        var resultItem = target.closest('[role="listitem"], [role="row"], [role="gridcell"], [role="option"], [data-testid*="cell-frame"], [data-testid*="search-result"], [data-id], [tabindex="-1"], [tabindex="0"]');
+        var hasText = ((resultItem || target).textContent || '').trim().length > 0;
+        if (isBelowInput && (resultItem || hasText)) {
+          searchOpen = false;
+          searchSuppressed = true;
+          var activeIn = document.activeElement;
+          if (activeIn && drawer.contains(activeIn) && typeof activeIn.blur === 'function') {
+            try { activeIn.blur(); } catch (err) {}
+          }
+          setTimeout(function () {
+            updateLayout(true);
+            setTimeout(function () {
+              closeSearchDrawerElement(drawer);
+              updateLayout(true);
+            }, 160);
+          }, 120);
+          return;
+        }
       }
     }
 
@@ -721,11 +809,16 @@
     if (!sideEl || !sideEl.contains(target)) return;
     if (target.closest('header, input, textarea, [contenteditable="true"], [role="tab"]')) return;
 
-    var row = target.closest('[role="listitem"], [role="row"], [role="gridcell"]');
+    var row = target.closest('[role="listitem"], [role="row"], [role="gridcell"], [role="option"], [data-testid*="cell-frame"]');
     if (row) {
+      var sideActive = document.activeElement;
+      if (sideActive && sideEl.contains(sideActive) && typeof sideActive.blur === 'function') {
+        try { sideActive.blur(); } catch (err) {}
+      }
       forceList = false;
       profileOpen = false;
       searchOpen = false;
+      searchSuppressed = false;
       setTimeout(function () { updateLayout(true); }, 60);
       setTimeout(function () { updateLayout(true); }, 220);
     }
