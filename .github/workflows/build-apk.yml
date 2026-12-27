@@ -118,10 +118,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.11.0 (Latest)" \
+              --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.11.0 (Latest)" \
+              --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           fi

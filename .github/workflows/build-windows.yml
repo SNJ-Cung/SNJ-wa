@@ -55,14 +55,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="DuaWA Windows PC v1.0.0: aplikasi desktop Electron ringan untuk membuka 2 sesi WhatsApp Web berdampingan dengan nomor yang sama (partisi terisolasi persist:wa-slot-1 & persist:wa-slot-2). Fitur: close-to-tray tanpa refresh, tombol reload tiap slot, atur rasio layar, shortcut keyboard (Ctrl+1/2/3), mode gelap/terang, dan notifikasi native Windows. Unduh DuaWA-Setup.exe (installer) atau DuaWA-Portable.exe (langsung jalan tanpa instal)."
-          if gh release view pc-latest >/dev/null 2>&1; then
-            gh release upload pc-latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe --clobber
-            gh release edit pc-latest \
-              --title "DuaWA Windows PC v1.0.0 (Latest)" \
-              --notes "$NOTES"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe --clobber
+            gh release edit latest \
+              --title "DuaWA — Android APK & Windows PC (Latest)"
           else
-            gh release create pc-latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe \
-              --title "DuaWA Windows PC v1.0.0 (Latest)" \
+            NOTES="Unduh DuaWA-debug.apk (Android), DuaWA-Setup.exe (Installer Windows PC), atau DuaWA-Portable.exe (Windows PC tanpa instal)."
+            gh release create latest desktop/dist/DuaWA-Setup.exe desktop/dist/DuaWA-Portable.exe \
+              --title "DuaWA — Android APK & Windows PC (Latest)" \
               --notes "$NOTES"
           fi

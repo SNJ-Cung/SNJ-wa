@@ -224,7 +224,7 @@ export function GuideSection({
             },
             {
               step: '02. Jalankan Mode Pilihan',
-              desc: 'Untuk langsung pakai tanpa instalasi, klik dua kali portable/Buka-DuaWA.bat. Untuk file .exe dengan System Tray, unduh DuaWA-Setup.exe / DuaWA-Portable.exe dari GitHub Releases (pc-latest) atau jalankan desktop/build-exe.bat.',
+              desc: 'Untuk langsung pakai tanpa instalasi, klik dua kali portable/Buka-DuaWA.bat. Untuk file .exe dengan System Tray, unduh DuaWA-Setup.exe / DuaWA-Portable.exe dari GitHub Releases (latest) bersama APK Android, atau jalankan desktop/build-exe.bat.',
             },
             {
               step: '03. Pindai QR di Slot 1 & Slot 2',

@@ -287,7 +287,7 @@ export function InstallPreview({
               <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
                 <span className="font-mono">DuaWA-Setup.exe</span> &amp;{' '}
                 <span className="font-mono">Portable.exe</span> · System Tray &amp; rilis{' '}
-                <span className="font-mono">pc-latest</span>.
+                <span className="font-mono">latest</span>.
               </p>
             </div>
           </div>
@@ -849,7 +849,8 @@ export function InstallPreview({
             tersedia untuk menghasilkan{' '}
             <span className="font-mono">DuaWA-Setup.exe</span> (installer) serta{' '}
             <span className="font-mono">DuaWA-Portable.exe</span> (tanpa instal) di rilis
-            GitHub <span className="font-mono">pc-latest</span>. Dilengkapi close-to-tray
+            GitHub <span className="font-mono">latest</span> (satu tempat bersama{' '}
+            <span className="font-mono">DuaWA-debug.apk</span>). Dilengkapi close-to-tray
             tanpa refresh, tombol reload tiap slot, pengatur rasio layar, shortcut{' '}
             <span className="font-mono">Ctrl+1/2/3</span>, dan notifikasi native Windows.
           </p>
