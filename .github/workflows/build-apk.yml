@@ -219,9 +219,9 @@ jobs:
             exit 1
           fi
 
-          NOTES="DuaWA v1.16.0 (Android) & v1.0.0 (Windows PC)."
+          NOTES="DuaWA v1.17.0 (Android) & v1.0.0 (Windows PC)."
           if [ "$APK_OK" = "success" ]; then
-            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan bar pencarian agar otomatis hilang & kembali ke isi chat saat hasil di bawahnya diklik; pengaturan tinggi baris Excel & wrap teks tetap tersimpan). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
+            NOTES="${NOTES} Android APK: DuaWA-debug.apk (panel pencarian chat tetap terbuka sampai chat ketemu dan ditutup manual lewat tombol × / Back; keyboard tidak muncul ulang saat menggulir hasil pencarian). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
           fi
           if [ "$WIN_OK" = "success" ]; then
             NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer), DuaWA-Portable.exe (tanpa instal), dan DuaWA-Portable-NoBlock.zip (launcher Edge/Chrome resmi — aman dari blokir Smart App Control)."

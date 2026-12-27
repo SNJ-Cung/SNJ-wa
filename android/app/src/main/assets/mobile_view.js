@@ -203,6 +203,7 @@
   var profileOpen = false;
   var searchOpen = false;
   var searchSuppressed = false;
+  var searchAutoFocused = false;
   var isScrolling = false;
   var scrollIdleTimer = null;
   var mutationTimer = null;
@@ -577,9 +578,14 @@
           } else {
             activeMainChild.setAttribute('data-duawa-pane', 'hidden');
             searchOpen = true;
-            var dInput = chatDrawerChild.querySelector('input, [contenteditable="true"]');
-            if (dInput && document.activeElement !== dInput) {
-              try { dInput.focus(); } catch (e) {}
+            if (!searchAutoFocused) {
+              var dInput = chatDrawerChild.querySelector('input, [contenteditable="true"]');
+              if (dInput) {
+                searchAutoFocused = true;
+                if (document.activeElement !== dInput) {
+                  try { dInput.focus(); } catch (e) {}
+                }
+              }
             }
           }
         } else if (inChat && mainEl && activeMainChild) {
@@ -622,21 +628,30 @@
               }
               mainEl.setAttribute('data-duawa-pane', 'hidden');
               mainEl.removeAttribute('data-duawa-active-chain');
-              var nInput = nestedDrawer.querySelector('input, [contenteditable="true"]');
-              if (nInput && document.activeElement !== nInput) {
-                try { nInput.focus(); } catch (e) {}
+              if (!searchAutoFocused) {
+                var nInput = nestedDrawer.querySelector('input, [contenteditable="true"]');
+                if (nInput) {
+                  searchAutoFocused = true;
+                  if (document.activeElement !== nInput) {
+                    try { nInput.focus(); } catch (e) {}
+                  }
+                }
               }
             }
           } else if (searchOpen) {
             var inlineSearch = mainEl.querySelector('[role="search"] input, [data-testid*="search"] input, header input');
             if (!inlineSearch) {
               searchOpen = false;
+              searchAutoFocused = false;
             }
           }
         }
 
-        if (!foundAnyDrawer && searchSuppressed) {
-          searchSuppressed = false;
+        if (!foundAnyDrawer) {
+          searchAutoFocused = false;
+          if (searchSuppressed) {
+            searchSuppressed = false;
+          }
         }
       }
     }
@@ -687,6 +702,7 @@
     if (searchOpen) {
       searchOpen = false;
       searchSuppressed = true;
+      searchAutoFocused = false;
       var sDrawer = document.querySelector('[data-duawa-search-drawer="1"]');
       if (sDrawer) {
         closeSearchDrawerElement(sDrawer);
@@ -730,70 +746,29 @@
       var mainCheck = document.getElementById('main');
       if (mainCheck && mainCheck.contains(clickedBtn) && (lbl.indexOf('cari') !== -1 || lbl.indexOf('search') !== -1)) {
         searchSuppressed = false;
+        searchAutoFocused = false;
         searchOpen = true;
         setTimeout(function () { updateLayout(true); }, 60);
         setTimeout(function () { updateLayout(true); }, 200);
         setTimeout(function () { updateLayout(true); }, 420);
         return;
       }
-      if (searchOpen && (lbl.indexOf('tutup') !== -1 || lbl.indexOf('close') !== -1 || lbl.indexOf('kembali') !== -1 || lbl.indexOf('back') !== -1 || lbl.indexOf('batal') !== -1 || lbl.indexOf('cancel') !== -1)) {
-        searchOpen = false;
-        searchSuppressed = true;
-        setTimeout(function () { updateLayout(true); }, 60);
-        return;
-      }
-    }
 
-    // Jika klik hasil pesan/chat di bawah bar pencarian dalam panel pencarian chat, segera sembunyikan bar pencarian dan tampilkan chat penuh
-    var drawer = document.querySelector('[data-duawa-search-drawer="1"]');
-    if (drawer && drawer.contains(target) && !searchSuppressed) {
-      var inHeaderOrInput = target.closest('header, input, textarea, [contenteditable="true"], [role="search"], label');
-      var isControlBtn = false;
-      if (clickedBtn) {
-        var bLbl = ((clickedBtn.getAttribute('aria-label') || '') + ' ' + (clickedBtn.getAttribute('title') || '')).toLowerCase();
-        if (
-          bLbl.indexOf('tutup') !== -1 ||
-          bLbl.indexOf('close') !== -1 ||
-          bLbl.indexOf('kembali') !== -1 ||
-          bLbl.indexOf('back') !== -1 ||
-          bLbl.indexOf('hapus') !== -1 ||
-          bLbl.indexOf('clear') !== -1 ||
-          bLbl.indexOf('batal') !== -1 ||
-          bLbl.indexOf('cancel') !== -1 ||
-          bLbl.indexOf('kalender') !== -1 ||
-          bLbl.indexOf('calendar') !== -1 ||
-          bLbl.indexOf('tanggal') !== -1 ||
-          bLbl.indexOf('date') !== -1
-        ) {
-          isControlBtn = true;
-        }
-      }
-      if (!inHeaderOrInput && !isControlBtn) {
-        var dInputEl = drawer.querySelector('input, [contenteditable="true"]');
-        var isBelowInput = true;
-        if (dInputEl && typeof dInputEl.getBoundingClientRect === 'function' && typeof target.getBoundingClientRect === 'function') {
-          var inRect = dInputEl.getBoundingClientRect();
-          var tRect = target.getBoundingClientRect();
-          if (inRect.height > 0 && tRect.top < inRect.bottom - 2) {
-            isBelowInput = false;
-          }
-        }
-        var resultItem = target.closest('[role="listitem"], [role="row"], [role="gridcell"], [role="option"], [data-testid*="cell-frame"], [data-testid*="search-result"], [data-id], [tabindex="-1"], [tabindex="0"]');
-        var hasText = ((resultItem || target).textContent || '').trim().length > 0;
-        if (isBelowInput && (resultItem || hasText)) {
+      // Hanya tutup panel pencarian ketika user menekan tombol Tutup/Close/Kembali secara eksplisit
+      var drawerNow = document.querySelector('[data-duawa-search-drawer="1"]');
+      if (searchOpen && drawerNow && drawerNow.contains(clickedBtn)) {
+        var isCloseLabel = lbl.indexOf('tutup') !== -1 || lbl.indexOf('close') !== -1 || lbl.indexOf('kembali') !== -1 || lbl.indexOf('back') !== -1;
+        var hdrEl = clickedBtn.closest('header');
+        var isDrawerHeaderClose = hdrEl && drawerNow.contains(hdrEl) &&
+          lbl.indexOf('cari') === -1 && lbl.indexOf('search') === -1 &&
+          lbl.indexOf('hapus') === -1 && lbl.indexOf('clear') === -1 &&
+          lbl.indexOf('kalender') === -1 && lbl.indexOf('calendar') === -1 &&
+          lbl.indexOf('tanggal') === -1 && lbl.indexOf('date') === -1;
+        if (isCloseLabel || isDrawerHeaderClose) {
           searchOpen = false;
           searchSuppressed = true;
-          var activeIn = document.activeElement;
-          if (activeIn && drawer.contains(activeIn) && typeof activeIn.blur === 'function') {
-            try { activeIn.blur(); } catch (err) {}
-          }
-          setTimeout(function () {
-            updateLayout(true);
-            setTimeout(function () {
-              closeSearchDrawerElement(drawer);
-              updateLayout(true);
-            }, 160);
-          }, 120);
+          searchAutoFocused = false;
+          setTimeout(function () { updateLayout(true); }, 60);
           return;
         }
       }
