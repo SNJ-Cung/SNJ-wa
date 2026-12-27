@@ -861,9 +861,21 @@ android.nonTransitiveRClass=true
       '  overflow-x: hidden !important;',
       '  overscroll-behavior-y: contain !important;',
       '  -webkit-overflow-scrolling: touch !important;',
+      '  scroll-behavior: auto !important;',
       '}',
       'button, a, [role="listitem"], [role="row"], [role="gridcell"], [role="tab"] {',
       '  touch-action: manipulation !important;',
+      '}',
+      '*, *::before, *::after {',
+      '  backdrop-filter: none !important;',
+      '  -webkit-backdrop-filter: none !important;',
+      '}',
+      '#pane-side, #main [role="application"], #main [data-testid="conversation-panel-messages"] {',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '  scroll-behavior: auto !important;',
+      '  overscroll-behavior: contain !important;',
+      '  will-change: scroll-position !important;',
+      '  transform: translateZ(0) !important;',
       '}',
       '[data-duawa-root="1"] {',
       '  width: 100% !important;',
@@ -947,6 +959,34 @@ android.nonTransitiveRClass=true
       '  padding-right: 12px !important;',
       '  box-sizing: border-box !important;',
       '}',
+      '#duawa-profile-btn {',
+      '  display: inline-flex !important;',
+      '  align-items: center !important;',
+      '  justify-content: center !important;',
+      '  width: 32px !important;',
+      '  height: 32px !important;',
+      '  min-width: 32px !important;',
+      '  margin-left: 4px !important;',
+      '  margin-right: 4px !important;',
+      '  padding: 0 !important;',
+      '  border: 1.5px solid rgba(128,128,128,0.38) !important;',
+      '  border-radius: 50% !important;',
+      '  background: rgba(128,128,128,0.14) !important;',
+      '  color: inherit !important;',
+      '  overflow: hidden !important;',
+      '  cursor: pointer !important;',
+      '  flex-shrink: 0 !important;',
+      '  -webkit-tap-highlight-color: rgba(128,128,128,0.22) !important;',
+      '}',
+      '#duawa-profile-btn:active {',
+      '  opacity: 0.72 !important;',
+      '}',
+      '#duawa-profile-btn img {',
+      '  width: 100% !important;',
+      '  height: 100% !important;',
+      '  object-fit: cover !important;',
+      '  display: block !important;',
+      '}',
       '#duawa-mobile-back {',
       '  display: inline-flex !important;',
       '  align-items: center !important;',
@@ -973,7 +1013,23 @@ android.nonTransitiveRClass=true
   }
 
   var forceList = false;
+  var profileOpen = false;
   var rafPending = false;
+  var savedRailEl = null;
+
+  function optimizeImagesForFastScroll() {
+    var imgs = document.querySelectorAll('img:not([data-duawa-opt="1"])');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      img.setAttribute('data-duawa-opt', '1');
+      if (!img.hasAttribute('decoding')) {
+        img.setAttribute('decoding', 'async');
+      }
+      if (!img.hasAttribute('loading')) {
+        img.setAttribute('loading', 'lazy');
+      }
+    }
+  }
 
   function clearMarkers() {
     var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain]');
@@ -1039,6 +1095,126 @@ android.nonTransitiveRClass=true
     return null;
   }
 
+  function findRailProfileButton() {
+    var scope = savedRailEl || document.querySelector('[data-duawa-rail="1"]');
+    var candidates = [];
+    if (scope) {
+      candidates = scope.querySelectorAll('button, [role="button"]');
+    }
+    if (!candidates || candidates.length === 0) {
+      var headers = document.querySelectorAll('header');
+      for (var h = 0; h < headers.length; h++) {
+        var hdr = headers[h];
+        if (!hdr.closest('#side') && !hdr.closest('#main')) {
+          candidates = hdr.querySelectorAll('button, [role="button"]');
+          if (candidates.length > 0) break;
+        }
+      }
+    }
+    if (!candidates || candidates.length === 0) return null;
+
+    for (var i = 0; i < candidates.length; i++) {
+      var b = candidates[i];
+      var lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
+      if (lbl.indexOf('profil') !== -1 || lbl.indexOf('profile') !== -1) {
+        return b;
+      }
+    }
+    for (var j = candidates.length - 1; j >= 0; j--) {
+      if (candidates[j].querySelector('img')) {
+        return candidates[j];
+      }
+    }
+    return null;
+  }
+
+  function syncProfileButtonAvatar(btn) {
+    var railBtn = findRailProfileButton();
+    var railImg = railBtn ? railBtn.querySelector('img') : null;
+    var src = railImg && railImg.getAttribute('src');
+    var existingImg = btn.querySelector('img');
+    if (src) {
+      if (!existingImg || existingImg.getAttribute('src') !== src) {
+        btn.innerHTML = '';
+        var im = document.createElement('img');
+        im.src = src;
+        im.alt = 'Profil';
+        im.setAttribute('decoding', 'async');
+        btn.appendChild(im);
+      }
+    } else if (!btn.querySelector('svg')) {
+      btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"></path></svg>';
+    }
+  }
+
+  function ensureProfileButton(sideEl) {
+    if (!sideEl) return;
+    var header = sideEl.querySelector('header');
+    if (!header) return;
+
+    var existing = document.getElementById('duawa-profile-btn');
+    if (existing && header.contains(existing)) {
+      syncProfileButtonAvatar(existing);
+      return;
+    }
+    if (existing && existing.parentElement) {
+      existing.parentElement.removeChild(existing);
+    }
+
+    var btn = document.createElement('button');
+    btn.id = 'duawa-profile-btn';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Buka halaman profil');
+    btn.title = 'Profil';
+    syncProfileButtonAvatar(btn);
+
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var target = findRailProfileButton();
+      if (target) {
+        profileOpen = true;
+        forceList = true;
+        target.click();
+        setTimeout(scheduleUpdate, 60);
+        setTimeout(scheduleUpdate, 220);
+      } else {
+        var hdrBtns = header.querySelectorAll('button, [role="button"]');
+        for (var i = 0; i < hdrBtns.length; i++) {
+          var lbl = ((hdrBtns[i].getAttribute('aria-label') || '') + ' ' + (hdrBtns[i].getAttribute('title') || '')).toLowerCase();
+          if (lbl.indexOf('menu') !== -1 || lbl.indexOf('lainnya') !== -1 || lbl.indexOf('more') !== -1) {
+            hdrBtns[i].click();
+            break;
+          }
+        }
+      }
+    }, true);
+
+    var newChatBtn = null;
+    var hdrButtons = header.querySelectorAll('button, [role="button"]');
+    for (var i = 0; i < hdrButtons.length; i++) {
+      var b = hdrButtons[i];
+      var lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
+      if (lbl.indexOf('chat baru') !== -1 || lbl.indexOf('obrolan baru') !== -1 || lbl.indexOf('new chat') !== -1) {
+        newChatBtn = b;
+        break;
+      }
+    }
+
+    if (newChatBtn && newChatBtn.parentElement) {
+      var anchor = newChatBtn;
+      if (anchor.parentElement.parentElement && anchor.parentElement.children.length === 1 && anchor.parentElement !== header) {
+        anchor = anchor.parentElement;
+      }
+      anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+    } else if (hdrButtons.length > 0 && hdrButtons[hdrButtons.length - 1].parentElement) {
+      var last = hdrButtons[hdrButtons.length - 1];
+      last.parentElement.appendChild(btn);
+    } else {
+      header.appendChild(btn);
+    }
+  }
+
   function ensureBackButton(mainEl) {
     if (!mainEl) return;
     var header = mainEl.querySelector('header');
@@ -1060,6 +1236,8 @@ android.nonTransitiveRClass=true
 
   function updateLayout() {
     rafPending = false;
+    optimizeImagesForFastScroll();
+
     var sideEl = document.getElementById('side');
     var mainEl = document.getElementById('main');
 
@@ -1068,6 +1246,7 @@ android.nonTransitiveRClass=true
       document.body.classList.remove('duawa-in-chat');
       document.body.classList.add('duawa-login-mode');
       forceList = false;
+      profileOpen = false;
       return;
     }
 
@@ -1083,11 +1262,13 @@ android.nonTransitiveRClass=true
     if (inChat) {
       document.body.classList.add('duawa-in-chat');
       ensureBackButton(mainEl);
+      profileOpen = false;
     } else {
       document.body.classList.remove('duawa-in-chat');
     }
 
     if (sideEl) {
+      ensureProfileButton(sideEl);
       var info = findLayoutRootAndPanes(sideEl, mainEl);
       if (info && info.root && info.sidePane) {
         var root = info.root;
@@ -1101,6 +1282,7 @@ android.nonTransitiveRClass=true
         }
 
         var activeMainChild = null;
+        var profileDrawerChild = null;
         for (var i = 0; i < root.children.length; i++) {
           var child = root.children[i];
           if (isOverlay(child)) continue;
@@ -1111,16 +1293,25 @@ android.nonTransitiveRClass=true
             activeMainChild = child;
             child.setAttribute('data-duawa-pane', inChat ? 'active' : 'hidden');
           } else if (child.tagName === 'HEADER') {
+            savedRailEl = child;
             child.setAttribute('data-duawa-rail', '1');
           } else {
             var w = child.getBoundingClientRect().width;
             var looksLikeRail = w > 0 && w <= 88 && child.querySelectorAll('button').length >= 2;
             if (looksLikeRail) {
+              savedRailEl = child;
               child.setAttribute('data-duawa-rail', '1');
+            } else if (!inChat && profileOpen && !isEmptyPane(child) && child.querySelector('[aria-label*="Kembali" i], [aria-label*="Back" i], [aria-label*="Profil" i], [aria-label*="Profile" i]')) {
+              profileDrawerChild = child;
+              child.setAttribute('data-duawa-pane', 'active');
             } else {
               child.setAttribute('data-duawa-pane', 'hidden');
             }
           }
+        }
+
+        if (profileDrawerChild) {
+          info.sidePane.setAttribute('data-duawa-pane', 'hidden');
         }
 
         if (inChat && mainEl && activeMainChild) {
@@ -1152,6 +1343,14 @@ android.nonTransitiveRClass=true
   window.__duawaUpdateMobileLayout = scheduleUpdate;
 
   window.__duawaCloseChat = function () {
+    if (profileOpen) {
+      profileOpen = false;
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
+      } catch (e) {}
+      updateLayout();
+      return true;
+    }
     var mainEl = document.getElementById('main');
     if (document.body.classList.contains('duawa-in-chat') || (mainEl && !forceList)) {
       forceList = true;
@@ -1167,6 +1366,13 @@ android.nonTransitiveRClass=true
   document.addEventListener('click', function (e) {
     var target = e.target;
     if (!target || !target.closest) return;
+
+    if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {
+      profileOpen = false;
+      setTimeout(scheduleUpdate, 60);
+      return;
+    }
+
     var sideEl = document.getElementById('side');
     if (!sideEl || !sideEl.contains(target)) return;
     if (target.closest('header, input, textarea, [contenteditable="true"], [role="tab"]')) return;
@@ -1174,6 +1380,7 @@ android.nonTransitiveRClass=true
     var row = target.closest('[role="listitem"], [role="row"], [role="gridcell"]');
     if (row) {
       forceList = false;
+      profileOpen = false;
       setTimeout(scheduleUpdate, 60);
       setTimeout(scheduleUpdate, 220);
     }
@@ -1240,6 +1447,7 @@ dependencies {
 
     <application
         android:allowBackup="true"
+        android:hardwareAccelerated="true"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:label="@string/app_name"
@@ -1496,6 +1704,12 @@ class MainActivity : AppCompatActivity() {
             false
         }
 
+        // Akselerasi GPU & pra-raster di luar layar agar fast scroll tetap mulus walau jaringan lambat
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+
         // Gunakan lebar viewport asli ponsel; tetap memakai desktop User-Agent agar WhatsApp Web tidak diblokir
         webView.settings.apply {
             javaScriptEnabled = true
@@ -1504,6 +1718,7 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = false
             loadWithOverviewMode = false
             mediaPlaybackRequiresUserGesture = false
+            offscreenPreRaster = true
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false

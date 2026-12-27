@@ -216,6 +216,12 @@ class MainActivity : AppCompatActivity() {
             false
         }
 
+        // Akselerasi GPU & pra-raster di luar layar agar fast scroll tetap mulus walau jaringan lambat
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+
         // Gunakan lebar viewport asli ponsel; tetap memakai desktop User-Agent agar WhatsApp Web tidak diblokir
         webView.settings.apply {
             javaScriptEnabled = true
@@ -224,6 +230,7 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = false
             loadWithOverviewMode = false
             mediaPlaybackRequiresUserGesture = false
+            offscreenPreRaster = true
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false

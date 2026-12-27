@@ -86,10 +86,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest DuaWA-debug.apk --clobber
             gh release edit latest \
-              --title "DuaWA Android APK v1.9.0 (Latest)" \
-              --notes "Pembaruan v1.9.0: menjaga aplikasi tetap aktif di latar belakang (moveTaskToBack, simpan/pulihkan state WebView, configChanges lengkap, alwaysRetainTaskState) agar saat dibuka kembali langsung masuk ke halaman chat tanpa reload ulang."
+              --title "DuaWA Android APK v1.10.0 (Latest)" \
+              --notes "Pembaruan v1.10.0: menambahkan akselerasi fast scroll (hardware acceleration, offscreenPreRaster, lazy/async decoding gambar, dan penghapusan efek blur berat) serta tombol halaman Profil di samping tombol Chat baru pada masing-masing layar."
           else
             gh release create latest DuaWA-debug.apk \
-              --title "DuaWA Android APK v1.9.0 (Latest)" \
-              --notes "Pembaruan v1.9.0: menjaga aplikasi tetap aktif di latar belakang (moveTaskToBack, simpan/pulihkan state WebView, configChanges lengkap, alwaysRetainTaskState) agar saat dibuka kembali langsung masuk ke halaman chat tanpa reload ulang."
+              --title "DuaWA Android APK v1.10.0 (Latest)" \
+              --notes "Pembaruan v1.10.0: menambahkan akselerasi fast scroll (hardware acceleration, offscreenPreRaster, lazy/async decoding gambar, dan penghapusan efek blur berat) serta tombol halaman Profil di samping tombol Chat baru pada masing-masing layar."
           fi
