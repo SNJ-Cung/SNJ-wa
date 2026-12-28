@@ -11,8 +11,8 @@ android {
         applicationId = "id.duawa.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.18.0"
+        versionCode = 23
+        versionName = "1.19.0"
     }
 
     val customDebugKeystore = System.getenv("DUAWA_KEYSTORE_PATH")?.let { file(it) }

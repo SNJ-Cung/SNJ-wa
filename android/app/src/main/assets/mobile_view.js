@@ -95,6 +95,20 @@
       '  flex: 1 0 100% !important;',
       '  box-sizing: border-box !important;',
       '}',
+      '[data-duawa-search-drawer="1"][data-duawa-pane="active"] {',
+      '  display: flex !important;',
+      '  visibility: visible !important;',
+      '  opacity: 1 !important;',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  flex: 1 0 100% !important;',
+      '  z-index: 20 !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-search-drawer="1"][data-duawa-pane="hidden"] {',
+      '  display: none !important;',
+      '}',
       '#side, #main {',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
@@ -271,8 +285,30 @@
     if (!el || el.nodeType !== 1) return true;
     var role = el.getAttribute('role');
     if (role === 'dialog' || role === 'menu' || role === 'tooltip') return true;
+    if (el.getAttribute('data-duawa-search-drawer') === '1') return false;
+    var testId = el.getAttribute('data-testid') || '';
+    if (testId.indexOf('drawer-right') !== -1 || testId.indexOf('search-messages') !== -1) return false;
+    if (el.querySelector && el.querySelector('[data-testid*="drawer-right"], [data-testid*="search-messages"], [role="search"]')) return false;
     var pos = window.getComputedStyle(el).position;
     if (pos === 'fixed' || pos === 'absolute') return true;
+    return false;
+  }
+
+  function isExplicitDrawerCloseBtn(btn, drawerEl) {
+    if (!btn || !drawerEl || !drawerEl.contains(btn)) return false;
+    var hdr = btn.closest('header');
+    if (!hdr || !drawerEl.contains(hdr)) return false;
+    var txt = (btn.textContent || '').trim();
+    if (txt.length > 10) return false;
+    var lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '')).trim().toLowerCase();
+    if (/^(tutup|close|kembali|back|tutup pencarian|close search|tutup panel|close panel|kembali ke chat|back to chat)$/.test(lbl)) {
+      return true;
+    }
+    var nonCloseHint = /(cari|search|hapus|clear|kalender|calendar|tanggal|date|atas|bawah|prev|next|sebelumnya|berikutnya|up|down|filter|menu|lainnya|more)/i;
+    if (txt === '' && !nonCloseHint.test(lbl)) {
+      var firstHdrBtn = hdr.querySelector('button, [role="button"]');
+      if (firstHdrBtn === btn) return true;
+    }
     return false;
   }
 
@@ -664,13 +700,18 @@
     if (active && scope.contains(active) && typeof active.blur === 'function') {
       try { active.blur(); } catch (e) {}
     }
-    var closeBtn = scope.querySelector(
-      'button[aria-label*="Tutup" i], button[aria-label*="Close" i], button[aria-label*="Kembali" i], button[aria-label*="Back" i], button[aria-label*="Batal" i], button[aria-label*="Cancel" i]'
-    );
-    if (!closeBtn) {
-      var hdr = scope.querySelector('header');
-      if (hdr) {
-        closeBtn = hdr.querySelector('button, [role="button"]');
+    var hdr = scope.querySelector('header');
+    var closeBtn = null;
+    if (hdr) {
+      var hdrBtns = hdr.querySelectorAll('button, [role="button"]');
+      for (var i = 0; i < hdrBtns.length; i++) {
+        if (isExplicitDrawerCloseBtn(hdrBtns[i], scope)) {
+          closeBtn = hdrBtns[i];
+          break;
+        }
+      }
+      if (!closeBtn && hdrBtns.length > 0) {
+        closeBtn = hdrBtns[0];
       }
     }
     if (closeBtn) {
@@ -754,24 +795,29 @@
         return;
       }
 
-      // Hanya tutup panel pencarian ketika user menekan tombol Tutup/Close/Kembali secara eksplisit
+      // Hanya tutup panel pencarian jika tombol Tutup/Kembali asli di header panel pencarian ditekan
       var drawerNow = document.querySelector('[data-duawa-search-drawer="1"]');
-      if (searchOpen && drawerNow && drawerNow.contains(clickedBtn)) {
-        var isCloseLabel = lbl.indexOf('tutup') !== -1 || lbl.indexOf('close') !== -1 || lbl.indexOf('kembali') !== -1 || lbl.indexOf('back') !== -1;
-        var hdrEl = clickedBtn.closest('header');
-        var isDrawerHeaderClose = hdrEl && drawerNow.contains(hdrEl) &&
-          lbl.indexOf('cari') === -1 && lbl.indexOf('search') === -1 &&
-          lbl.indexOf('hapus') === -1 && lbl.indexOf('clear') === -1 &&
-          lbl.indexOf('kalender') === -1 && lbl.indexOf('calendar') === -1 &&
-          lbl.indexOf('tanggal') === -1 && lbl.indexOf('date') === -1;
-        if (isCloseLabel || isDrawerHeaderClose) {
+      if (drawerNow && drawerNow.contains(clickedBtn)) {
+        if (searchOpen && isExplicitDrawerCloseBtn(clickedBtn, drawerNow)) {
           searchOpen = false;
           searchSuppressed = true;
           searchAutoFocused = false;
           setTimeout(function () { updateLayout(true); }, 60);
           return;
         }
+        // Klik pada hasil/area di bawah header panel pencarian tidak boleh menutup atau menyembunyikan panel
+        if (!searchSuppressed) {
+          searchOpen = true;
+        }
+        return;
       }
+    }
+
+    // Klik non-tombol di dalam hasil pencarian tetap mempertahankan panel pencarian terbuka
+    var activeSearchDrawer = document.querySelector('[data-duawa-search-drawer="1"]');
+    if (activeSearchDrawer && activeSearchDrawer.contains(target) && !searchSuppressed) {
+      searchOpen = true;
+      return;
     }
 
     if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {

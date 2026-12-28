@@ -219,9 +219,9 @@ jobs:
             exit 1
           fi
 
-          NOTES="DuaWA v1.18.0 (Android) & v1.0.0 (Windows PC)."
+          NOTES="DuaWA v1.19.0 (Android) & v1.0.0 (Windows PC)."
           if [ "$APK_OK" = "success" ]; then
-            NOTES="${NOTES} Android APK: DuaWA-debug.apk (tampilan Excel .xlsx kini mengikuti file aslinya: warna sel, tema, bold/italic/ukuran font, border, rata kiri/tengah/kanan, wrap text, merge cell, lebar kolom, tinggi baris, baris kosong, dan format tanggal/rupiah/persen; preset 'Asli' tersedia di panel Freeze). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
+            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan ketat panel pencarian chat agar tidak hilang saat hasil di bawahnya diklik — hanya ditutup saat menekan tombol × / ← di header panel atau tombol Back; tampilan Excel .xlsx tetap mengikuti file aslinya). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
           fi
           if [ "$WIN_OK" = "success" ]; then
             NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer), DuaWA-Portable.exe (tanpa instal), dan DuaWA-Portable-NoBlock.zip (launcher Edge/Chrome resmi — aman dari blokir Smart App Control)."
