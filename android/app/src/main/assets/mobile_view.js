@@ -164,20 +164,37 @@
       '  display: inline-flex !important;',
       '  align-items: center !important;',
       '  justify-content: center !important;',
-      '  width: 32px !important;',
-      '  height: 32px !important;',
-      '  min-width: 32px !important;',
-      '  margin-left: 2px !important;',
-      '  margin-right: 4px !important;',
+      '  width: 34px !important;',
+      '  height: 34px !important;',
+      '  min-width: 34px !important;',
+      '  min-height: 34px !important;',
+      '  margin-left: 4px !important;',
+      '  margin-right: 6px !important;',
       '  padding: 0 !important;',
-      '  border: 1.5px solid rgba(128,128,128,0.38) !important;',
+      '  border: 1.5px solid rgba(134,150,160,0.55) !important;',
       '  border-radius: 50% !important;',
-      '  background: rgba(128,128,128,0.14) !important;',
-      '  color: inherit !important;',
+      '  background: rgba(134,150,160,0.22) !important;',
+      '  color: #aebac1 !important;',
       '  overflow: hidden !important;',
       '  cursor: pointer !important;',
       '  flex-shrink: 0 !important;',
+      '  visibility: visible !important;',
+      '  opacity: 1 !important;',
+      '  position: relative !important;',
+      '  z-index: 30 !important;',
       '  -webkit-tap-highlight-color: rgba(128,128,128,0.22) !important;',
+      '}',
+      '#duawa-profile-btn.duawa-profile-fixed {',
+      '  position: fixed !important;',
+      '  top: 7px !important;',
+      '  right: 98px !important;',
+      '  margin: 0 !important;',
+      '  z-index: 9999 !important;',
+      '}',
+      'body.duawa-in-chat #duawa-profile-btn,',
+      'body.duawa-login-mode #duawa-profile-btn,',
+      'body.duawa-profile-open #duawa-profile-btn {',
+      '  display: none !important;',
       '}',
       '#duawa-profile-btn:active {',
       '  opacity: 0.72 !important;',
@@ -408,15 +425,64 @@
     }
   }
 
-  function findNewChatAnchor(header) {
-    if (!header) return null;
-    var hdrButtons = header.querySelectorAll('button, [role="button"]');
-    var newChatBtn = null;
+  function isVisibleElement(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    if (el.closest && el.closest('[data-duawa-rail="1"], [data-duawa-pane="hidden"]')) return false;
+    var r = el.getBoundingClientRect();
+    return r.width >= 16 && r.height >= 16;
+  }
+
+  function findChatsHeader(sideEl, sidePane) {
+    var scopes = [];
+    if (sideEl) scopes.push(sideEl);
+    if (sidePane && sidePane !== sideEl) scopes.push(sidePane);
+    scopes.push(document);
+
+    for (var s = 0; s < scopes.length; s++) {
+      var sc = scopes[s];
+      var hdrs = sc.querySelectorAll('header, [role="banner"]');
+      for (var i = 0; i < hdrs.length; i++) {
+        var h = hdrs[i];
+        if (h.closest('#main') || h.closest('[data-duawa-rail="1"]')) continue;
+        if (isVisibleElement(h)) {
+          var hr = h.getBoundingClientRect();
+          if (hr.top >= -4 && hr.top <= 120 && hr.width >= 180) {
+            return h;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function findVisibleTopButtons(scope) {
+    if (!scope || !scope.querySelectorAll) return [];
+    var all = scope.querySelectorAll('button, [role="button"]');
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i];
+      if (b.id === 'duawa-profile-btn' || b.id === 'duawa-mobile-back') continue;
+      if (b.closest('#main') || b.closest('[data-duawa-rail="1"]')) continue;
+      var r = b.getBoundingClientRect();
+      if (r.width >= 20 && r.height >= 20 && r.top >= -4 && r.top <= 96 && r.right > window.innerWidth * 0.45) {
+        out.push(b);
+      }
+    }
+    out.sort(function (a, b) {
+      return b.getBoundingClientRect().right - a.getBoundingClientRect().right;
+    });
+    return out;
+  }
+
+  function findNewChatButton(sideEl, sidePane, header) {
+    var searchScope = header || sidePane || sideEl || document;
+    var hdrButtons = searchScope.querySelectorAll('button, [role="button"]');
     for (var i = 0; i < hdrButtons.length; i++) {
       var b = hdrButtons[i];
       if (b.id === 'duawa-profile-btn') continue;
+      if (b.closest('#main') || b.closest('[data-duawa-rail="1"]')) continue;
       var lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
-      var hasNewChatIcon = !!b.querySelector('[data-icon*="new-chat"], [data-icon="chat"]');
+      var hasNewChatIcon = !!b.querySelector('[data-icon*="new-chat"], [data-icon="chat"], [data-icon*="plus"]');
       if (
         lbl.indexOf('chat baru') !== -1 ||
         lbl.indexOf('obrolan baru') !== -1 ||
@@ -425,61 +491,90 @@
         lbl.indexOf('new message') !== -1 ||
         hasNewChatIcon
       ) {
-        newChatBtn = b;
-        break;
+        if (isVisibleElement(b)) return b;
       }
     }
-    if (!newChatBtn) {
-      var filtered = [];
-      for (var j = 0; j < hdrButtons.length; j++) {
-        if (hdrButtons[j].id !== 'duawa-profile-btn') filtered.push(hdrButtons[j]);
-      }
-      if (filtered.length >= 2) {
-        newChatBtn = filtered[filtered.length - 2];
-      } else if (filtered.length === 1) {
-        newChatBtn = filtered[0];
-      }
-    }
-    if (!newChatBtn || !newChatBtn.parentElement) return null;
-    var anchor = newChatBtn;
-    while (
-      anchor.parentElement &&
-      anchor.parentElement !== header &&
-      anchor.parentElement.children.length === 1
-    ) {
-      anchor = anchor.parentElement;
-    }
-    return anchor;
+    // Fallback: tombol paling kanan yang terlihat di baris atas layar daftar chat (tombol hijau [+])
+    var topBtns = findVisibleTopButtons(sidePane || sideEl || document);
+    return topBtns.length > 0 ? topBtns[0] : null;
   }
 
-  function placeProfileButtonNextToNewChat(btn, header) {
-    var anchor = findNewChatAnchor(header);
-    if (anchor && anchor.parentElement) {
+  function positionFixedProfileButton(btn, newChatBtn, header) {
+    btn.classList.add('duawa-profile-fixed');
+    if (btn.parentElement !== document.body) {
+      document.body.appendChild(btn);
+    }
+    var refBtn = newChatBtn && isVisibleElement(newChatBtn) ? newChatBtn : null;
+    if (refBtn) {
+      var r = refBtn.getBoundingClientRect();
+      var topPx = Math.max(4, Math.round(r.top + (r.height - 34) / 2));
+      var rightPx = Math.max(44, Math.round(window.innerWidth - r.left + 8));
+      // Hindari tabrakan dengan tombol menu titik tiga (⋮) di sebelah kiri tombol hijau [+]
+      var topBtns = findVisibleTopButtons(header || document);
+      for (var i = 0; i < topBtns.length; i++) {
+        var br = topBtns[i].getBoundingClientRect();
+        if (topBtns[i] !== refBtn && br.left < r.left && Math.abs(br.top - r.top) < 24) {
+          var candidateRight = Math.round(window.innerWidth - br.left + 8);
+          if (candidateRight > rightPx) rightPx = candidateRight;
+        }
+      }
+      btn.style.top = topPx + 'px';
+      btn.style.right = rightPx + 'px';
+    } else {
+      btn.style.top = '7px';
+      btn.style.right = '98px';
+    }
+  }
+
+  function placeProfileButtonNextToNewChat(btn, sideEl, sidePane) {
+    var header = findChatsHeader(sideEl, sidePane);
+    var newChatBtn = findNewChatButton(sideEl, sidePane, header);
+
+    // Pastikan tombol berada tepat di sebelah kiri klaster tombol kanan atas (sebelah Chat Baru)
+    if (newChatBtn && newChatBtn.parentElement && header && header.contains(newChatBtn)) {
+      var anchor = newChatBtn;
+      while (
+        anchor.parentElement &&
+        anchor.parentElement !== header &&
+        anchor.parentElement.children.length === 1
+      ) {
+        anchor = anchor.parentElement;
+      }
       var parent = anchor.parentElement;
-      if (parent.style && parent.style.display !== 'flex') {
-        parent.style.display = 'flex';
-        parent.style.flexDirection = 'row';
-        parent.style.alignItems = 'center';
+      if (parent) {
+        btn.classList.remove('duawa-profile-fixed');
+        btn.style.top = '';
+        btn.style.right = '';
+        if (parent.style && parent.style.display !== 'flex') {
+          parent.style.display = 'flex';
+          parent.style.flexDirection = 'row';
+          parent.style.alignItems = 'center';
+        }
+        if (btn.parentElement !== parent || btn.nextSibling !== anchor) {
+          parent.insertBefore(btn, anchor);
+        }
+        var checkRect = btn.getBoundingClientRect();
+        if (checkRect.width >= 20 && checkRect.height >= 20 && checkRect.right <= window.innerWidth + 2 && checkRect.left >= 0) {
+          return;
+        }
       }
-      if (btn.parentElement !== parent || btn.nextSibling !== anchor) {
-        parent.insertBefore(btn, anchor);
-      }
+    }
+
+    // Fallback kuat: selalu tampil di pojok kanan atas sejajar dengan tombol Chat Baru
+    positionFixedProfileButton(btn, newChatBtn, header);
+  }
+
+  function ensureProfileButton(sideEl, sidePane) {
+    if (!sideEl) {
+      var oldBtn = document.getElementById('duawa-profile-btn');
+      if (oldBtn && oldBtn.parentElement) oldBtn.parentElement.removeChild(oldBtn);
       return;
     }
-    if (btn.parentElement !== header) {
-      header.appendChild(btn);
-    }
-  }
-
-  function ensureProfileButton(sideEl) {
-    if (!sideEl) return;
-    var header = sideEl.querySelector('header');
-    if (!header) return;
 
     var existing = document.getElementById('duawa-profile-btn');
     if (existing) {
       syncProfileButtonAvatar(existing);
-      placeProfileButtonNextToNewChat(existing, header);
+      placeProfileButtonNextToNewChat(existing, sideEl, sidePane);
       return;
     }
 
@@ -497,11 +592,13 @@
       if (target) {
         profileOpen = true;
         forceList = true;
+        document.body.classList.add('duawa-profile-open');
         target.click();
         setTimeout(function () { updateLayout(true); }, 60);
         setTimeout(function () { updateLayout(true); }, 220);
       } else {
-        var hdrBtns = header.querySelectorAll('button, [role="button"]');
+        var hdr = findChatsHeader(document.getElementById('side'), null) || document;
+        var hdrBtns = hdr.querySelectorAll('button, [role="button"]');
         for (var i = 0; i < hdrBtns.length; i++) {
           var lbl = ((hdrBtns[i].getAttribute('aria-label') || '') + ' ' + (hdrBtns[i].getAttribute('title') || '')).toLowerCase();
           if (lbl.indexOf('menu') !== -1 || lbl.indexOf('lainnya') !== -1 || lbl.indexOf('more') !== -1) {
@@ -512,7 +609,7 @@
       }
     }, true);
 
-    placeProfileButtonNextToNewChat(btn, header);
+    placeProfileButtonNextToNewChat(btn, sideEl, sidePane);
   }
 
   function ensureBackButton(mainEl) {
@@ -580,14 +677,19 @@
 
     if (inChat) {
       document.body.classList.add('duawa-in-chat');
+      document.body.classList.remove('duawa-profile-open');
       ensureBackButton(mainEl);
       profileOpen = false;
     } else {
       document.body.classList.remove('duawa-in-chat');
+      if (profileOpen) {
+        document.body.classList.add('duawa-profile-open');
+      } else {
+        document.body.classList.remove('duawa-profile-open');
+      }
     }
 
     if (sideEl) {
-      ensureProfileButton(sideEl);
       var info = findLayoutRootAndPanes(sideEl, mainEl);
       if (info && info.root && info.sidePane) {
         var root = info.root;
@@ -728,6 +830,11 @@
             searchSuppressed = false;
           }
         }
+
+        // Posisikan tombol profil setelah info.sidePane & savedRailEl tersedia agar selalu terlihat & sinkron avatar
+        ensureProfileButton(sideEl, info.sidePane);
+      } else {
+        ensureProfileButton(sideEl, null);
       }
     }
   }
@@ -861,6 +968,7 @@
 
     if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {
       profileOpen = false;
+      document.body.classList.remove('duawa-profile-open');
       setTimeout(function () { updateLayout(true); }, 60);
       return;
     }
@@ -920,4 +1028,16 @@
 
   optimizeImagesInNode(document);
   updateLayout(true);
+  setTimeout(function () {
+    var s = document.getElementById('side');
+    if (s) ensureProfileButton(s, null);
+  }, 700);
+  setTimeout(function () {
+    var s = document.getElementById('side');
+    if (s) ensureProfileButton(s, null);
+  }, 2000);
+  setTimeout(function () {
+    var s = document.getElementById('side');
+    if (s) ensureProfileButton(s, null);
+  }, 4000);
 })();
