@@ -549,9 +549,8 @@ class MainActivity : AppCompatActivity() {
 
         val reloadButton = ImageButton(this).apply {
             layoutParams = FrameLayout.LayoutParams(buttonSize, buttonSize).apply {
-                gravity = Gravity.TOP or Gravity.END
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 topMargin = buttonMargin
-                marginEnd = buttonMargin
             }
             setImageResource(R.drawable.ic_reload)
             setBackgroundResource(R.drawable.bg_reload_button)

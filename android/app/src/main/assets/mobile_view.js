@@ -127,7 +127,7 @@
       '  max-width: 100% !important;',
       '  min-height: 48px !important;',
       '  padding-left: 12px !important;',
-      '  padding-right: 46px !important;',
+      '  padding-right: 12px !important;',
       '  box-sizing: border-box !important;',
       '}',
       '#side [role="listitem"], #side [role="row"] {',
@@ -167,7 +167,7 @@
       '  width: 32px !important;',
       '  height: 32px !important;',
       '  min-width: 32px !important;',
-      '  margin-left: 4px !important;',
+      '  margin-left: 2px !important;',
       '  margin-right: 4px !important;',
       '  padding: 0 !important;',
       '  border: 1.5px solid rgba(128,128,128,0.38) !important;',
@@ -408,18 +408,79 @@
     }
   }
 
+  function findNewChatAnchor(header) {
+    if (!header) return null;
+    var hdrButtons = header.querySelectorAll('button, [role="button"]');
+    var newChatBtn = null;
+    for (var i = 0; i < hdrButtons.length; i++) {
+      var b = hdrButtons[i];
+      if (b.id === 'duawa-profile-btn') continue;
+      var lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
+      var hasNewChatIcon = !!b.querySelector('[data-icon*="new-chat"], [data-icon="chat"]');
+      if (
+        lbl.indexOf('chat baru') !== -1 ||
+        lbl.indexOf('obrolan baru') !== -1 ||
+        lbl.indexOf('pesan baru') !== -1 ||
+        lbl.indexOf('new chat') !== -1 ||
+        lbl.indexOf('new message') !== -1 ||
+        hasNewChatIcon
+      ) {
+        newChatBtn = b;
+        break;
+      }
+    }
+    if (!newChatBtn) {
+      var filtered = [];
+      for (var j = 0; j < hdrButtons.length; j++) {
+        if (hdrButtons[j].id !== 'duawa-profile-btn') filtered.push(hdrButtons[j]);
+      }
+      if (filtered.length >= 2) {
+        newChatBtn = filtered[filtered.length - 2];
+      } else if (filtered.length === 1) {
+        newChatBtn = filtered[0];
+      }
+    }
+    if (!newChatBtn || !newChatBtn.parentElement) return null;
+    var anchor = newChatBtn;
+    while (
+      anchor.parentElement &&
+      anchor.parentElement !== header &&
+      anchor.parentElement.children.length === 1
+    ) {
+      anchor = anchor.parentElement;
+    }
+    return anchor;
+  }
+
+  function placeProfileButtonNextToNewChat(btn, header) {
+    var anchor = findNewChatAnchor(header);
+    if (anchor && anchor.parentElement) {
+      var parent = anchor.parentElement;
+      if (parent.style && parent.style.display !== 'flex') {
+        parent.style.display = 'flex';
+        parent.style.flexDirection = 'row';
+        parent.style.alignItems = 'center';
+      }
+      if (btn.parentElement !== parent || btn.nextSibling !== anchor) {
+        parent.insertBefore(btn, anchor);
+      }
+      return;
+    }
+    if (btn.parentElement !== header) {
+      header.appendChild(btn);
+    }
+  }
+
   function ensureProfileButton(sideEl) {
     if (!sideEl) return;
     var header = sideEl.querySelector('header');
     if (!header) return;
 
     var existing = document.getElementById('duawa-profile-btn');
-    if (existing && header.contains(existing)) {
+    if (existing) {
       syncProfileButtonAvatar(existing);
+      placeProfileButtonNextToNewChat(existing, header);
       return;
-    }
-    if (existing && existing.parentElement) {
-      existing.parentElement.removeChild(existing);
     }
 
     var btn = document.createElement('button');
@@ -451,29 +512,7 @@
       }
     }, true);
 
-    var newChatBtn = null;
-    var hdrButtons = header.querySelectorAll('button, [role="button"]');
-    for (var i = 0; i < hdrButtons.length; i++) {
-      var b = hdrButtons[i];
-      var lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
-      if (lbl.indexOf('chat baru') !== -1 || lbl.indexOf('obrolan baru') !== -1 || lbl.indexOf('new chat') !== -1) {
-        newChatBtn = b;
-        break;
-      }
-    }
-
-    if (newChatBtn && newChatBtn.parentElement) {
-      var anchor = newChatBtn;
-      if (anchor.parentElement.parentElement && anchor.parentElement.children.length === 1 && anchor.parentElement !== header) {
-        anchor = anchor.parentElement;
-      }
-      anchor.parentElement.insertBefore(btn, anchor.nextSibling);
-    } else if (hdrButtons.length > 0 && hdrButtons[hdrButtons.length - 1].parentElement) {
-      var last = hdrButtons[hdrButtons.length - 1];
-      last.parentElement.appendChild(btn);
-    } else {
-      header.appendChild(btn);
-    }
+    placeProfileButtonNextToNewChat(btn, header);
   }
 
   function ensureBackButton(mainEl) {
