@@ -184,6 +184,9 @@
       '  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35) !important;',
       '  box-sizing: border-box !important;',
       '}',
+      '[data-duawa-promo-hidden="1"] {',
+      '  display: none !important;',
+      '}',
       '[data-duawa-profile-drawer="1"] > div,',
       '[data-duawa-profile-drawer="1"] > section,',
       '[data-duawa-profile-drawer="1"] > span,',
@@ -203,33 +206,51 @@
       '[data-duawa-profile-drawer="1"] > div:only-child,',
       '[data-duawa-profile-drawer="1"] > section:only-child,',
       '[data-duawa-profile-drawer="1"] > span:only-child,',
-      '[data-duawa-profile-drawer="1"] > div:only-child > div:only-child,',
-      '[data-duawa-profile-drawer="1"] > span:only-child > div:only-child,',
       '[data-duawa-newchat-drawer="1"] > div:only-child,',
       '[data-duawa-newchat-drawer="1"] > section:only-child,',
-      '[data-duawa-newchat-drawer="1"] > span:only-child,',
+      '[data-duawa-newchat-drawer="1"] > span:only-child {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  height: 100% !important;',
+      '  max-height: 100% !important;',
+      '  min-height: 0 !important;',
+      '  flex: 1 1 auto !important;',
+      '  left: 0 !important;',
+      '  right: 0 !important;',
+      '  margin-left: 0 !important;',
+      '  margin-right: 0 !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] > div:only-child > div:only-child,',
+      '[data-duawa-profile-drawer="1"] > span:only-child > div:only-child,',
       '[data-duawa-newchat-drawer="1"] > div:only-child > div:only-child,',
       '[data-duawa-newchat-drawer="1"] > span:only-child > div:only-child {',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
-      '  min-height: 100% !important;',
-      '  left: 0 !important;',
-      '  right: 0 !important;',
-      '  margin-left: 0 !important;',
-      '  margin-right: 0 !important;',
-      '  transform: none !important;',
-      '  background-color: var(--duawa-panel-bg, #111b21) !important;',
+      '  height: 100% !important;',
+      '  max-height: 100% !important;',
+      '  min-height: 0 !important;',
+      '  flex: 1 1 auto !important;',
+      '  box-sizing: border-box !important;',
       '}',
       '[data-duawa-profile-drawer="1"] header,',
       '[data-duawa-newchat-drawer="1"] header {',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
       '  min-width: 0 !important;',
-      '  padding-left: 8px !important;',
-      '  padding-right: 8px !important;',
+      '  flex-shrink: 0 !important;',
       '  gap: 6px !important;',
       '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] header {',
+      '  padding-left: 18px !important;',
+      '  padding-right: 8px !important;',
+      '}',
+      '[data-duawa-newchat-drawer="1"] header {',
+      '  padding-left: 8px !important;',
+      '  padding-right: 22px !important;',
       '}',
       '[data-duawa-profile-drawer="1"] *,',
       '[data-duawa-newchat-drawer="1"] * {',
@@ -253,10 +274,19 @@
       '  word-break: break-word !important;',
       '}',
       '[data-duawa-profile-drawer="1"] [data-duawa-fit-avatar="1"] {',
-      '  width: min(124px, calc(50vw - 28px)) !important;',
-      '  height: min(124px, calc(50vw - 28px)) !important;',
+      '  width: min(108px, calc(50vw - 32px)) !important;',
+      '  height: min(108px, calc(50vw - 32px)) !important;',
       '  min-width: 0 !important;',
       '  min-height: 0 !important;',
+      '  flex-shrink: 0 !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"],',
+      '[data-duawa-newchat-drawer="1"] {',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] [style*="overflow"],',
+      '[data-duawa-newchat-drawer="1"] [style*="overflow"] {',
+      '  -webkit-overflow-scrolling: touch !important;',
       '}',
       '#side, #main {',
       '  width: 100% !important;',
@@ -441,7 +471,7 @@
   document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer], [data-duawa-fit-avatar]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer], [data-duawa-fit-avatar], [data-duawa-promo-hidden]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
@@ -452,6 +482,7 @@
       marked[i].removeAttribute('data-duawa-profile-drawer');
       marked[i].removeAttribute('data-duawa-newchat-drawer');
       marked[i].removeAttribute('data-duawa-fit-avatar');
+      marked[i].removeAttribute('data-duawa-promo-hidden');
     }
   }
 
@@ -570,9 +601,33 @@
     return best || cand;
   }
 
+  function hidePromoCardsInDrawer(drawerEl) {
+    if (!drawerEl || !drawerEl.querySelectorAll) return;
+    var candidates = drawerEl.querySelectorAll('div, section, aside');
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el === drawerEl) continue;
+      if (el.getAttribute('data-duawa-promo-hidden') === '1') continue;
+      var txt = (el.textContent || '').trim();
+      if (txt.length < 15 || txt.length > 420) continue;
+      if (!/(unduh whatsapp|download whatsapp|get whatsapp for)/i.test(txt)) continue;
+      if (el.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img')) continue;
+      var rect = el.getBoundingClientRect();
+      if (rect.height < 60) continue;
+      var card = el;
+      while (card.parentElement && card.parentElement !== drawerEl) {
+        var parent = card.parentElement;
+        if (parent.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img')) break;
+        if ((parent.textContent || '').trim().length > 520) break;
+        card = parent;
+      }
+      card.setAttribute('data-duawa-promo-hidden', '1');
+    }
+  }
+
   function fitDrawerAvatars(drawerEl) {
     if (!drawerEl || !drawerEl.querySelectorAll) return;
-    var maxW = Math.max(120, Math.round(window.innerWidth * 0.5) - 24);
+    var maxW = Math.max(110, Math.round(window.innerWidth * 0.5) - 24);
     var imgs = drawerEl.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
@@ -993,6 +1048,7 @@
         }
         if (profileDrawerChild) {
           info.sidePane.setAttribute('data-duawa-pane', 'active');
+          hidePromoCardsInDrawer(profileDrawerChild);
           fitDrawerAvatars(profileDrawerChild);
         } else if (!inChat && profileOpen) {
           // Fallback: telusuri ke wadah terluar drawer profil (bukan inner div[style] kecil yang membuat tampilan terpotong)
@@ -1012,6 +1068,7 @@
                 if (boxRect.height >= 160 || (box.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1 || box.querySelector('header')) {
                   box.setAttribute('data-duawa-profile-drawer', '1');
                   profileDrawerChild = box;
+                  hidePromoCardsInDrawer(box);
                   fitDrawerAvatars(box);
                   break;
                 }
