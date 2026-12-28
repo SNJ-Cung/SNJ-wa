@@ -219,9 +219,9 @@ jobs:
             exit 1
           fi
 
-          NOTES="DuaWA v1.21.0 (Android) & v1.0.0 (Windows PC)."
+          NOTES="DuaWA v1.22.0 (Android) & v1.0.0 (Windows PC)."
           if [ "$APK_OK" = "success" ]; then
-            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan tombol profil agar selalu muncul di pojok kanan atas tepat di samping tombol Chat Baru & titik tiga meski header WhatsApp Web berubah struktur, otomatis tersembunyi di layar QR/chat). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
+            NOTES="${NOTES} Android APK: DuaWA-debug.apk (panel profil kini berukuran 1/2 lebar layar di sisi kanan dengan latar redup dan otomatis tertutup saat mengetuk di luar panel atau tombol Back). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
           fi
           if [ "$WIN_OK" = "success" ]; then
             NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer), DuaWA-Portable.exe (tanpa instal), dan DuaWA-Portable-NoBlock.zip (launcher Edge/Chrome resmi — aman dari blokir Smart App Control)."

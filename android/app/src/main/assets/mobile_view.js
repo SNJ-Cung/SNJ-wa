@@ -109,6 +109,36 @@
       '[data-duawa-search-drawer="1"][data-duawa-pane="hidden"] {',
       '  display: none !important;',
       '}',
+      '#duawa-profile-backdrop {',
+      '  display: none !important;',
+      '  position: fixed !important;',
+      '  inset: 0 !important;',
+      '  background: rgba(0, 0, 0, 0.42) !important;',
+      '  z-index: 9990 !important;',
+      '}',
+      'body.duawa-profile-open #duawa-profile-backdrop {',
+      '  display: block !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"],',
+      '[data-duawa-profile-drawer="1"][data-duawa-pane="active"] {',
+      '  display: flex !important;',
+      '  flex-direction: column !important;',
+      '  position: fixed !important;',
+      '  top: 0 !important;',
+      '  right: 0 !important;',
+      '  bottom: 0 !important;',
+      '  left: auto !important;',
+      '  width: 50vw !important;',
+      '  max-width: 50vw !important;',
+      '  min-width: 170px !important;',
+      '  height: 100% !important;',
+      '  flex: none !important;',
+      '  z-index: 9995 !important;',
+      '  overflow-y: auto !important;',
+      '  overflow-x: hidden !important;',
+      '  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35) !important;',
+      '  box-sizing: border-box !important;',
+      '}',
       '#side, #main {',
       '  width: 100% !important;',
       '  max-width: 100% !important;',
@@ -287,7 +317,7 @@
   document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
@@ -295,6 +325,7 @@
       marked[i].removeAttribute('data-duawa-rail');
       marked[i].removeAttribute('data-duawa-active-chain');
       marked[i].removeAttribute('data-duawa-search-drawer');
+      marked[i].removeAttribute('data-duawa-profile-drawer');
     }
   }
 
@@ -729,6 +760,7 @@
               child.setAttribute('data-duawa-rail', '1');
             } else if (!inChat && profileOpen && !isEmptyPane(child) && child.querySelector('[aria-label*="Kembali" i], [aria-label*="Back" i], [aria-label*="Profil" i], [aria-label*="Profile" i]')) {
               profileDrawerChild = child;
+              child.setAttribute('data-duawa-profile-drawer', '1');
               child.setAttribute('data-duawa-pane', 'active');
             } else if (looksLikeChatDrawer) {
               chatDrawerChild = child;
@@ -740,8 +772,12 @@
           }
         }
 
+        // Biarkan daftar chat tetap terlihat redup di belakang panel profil 1/2 agar klik di luar panel terasa alami
+        if (!inChat && profileOpen) {
+          ensureProfileBackdrop();
+        }
         if (profileDrawerChild) {
-          info.sidePane.setAttribute('data-duawa-pane', 'hidden');
+          info.sidePane.setAttribute('data-duawa-pane', 'active');
         }
 
         var foundAnyDrawer = !!chatDrawerChild;
@@ -839,6 +875,42 @@
     }
   }
 
+  function ensureProfileBackdrop() {
+    var existing = document.getElementById('duawa-profile-backdrop');
+    if (existing) return existing;
+    var bd = document.createElement('div');
+    bd.id = 'duawa-profile-backdrop';
+    bd.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeProfilePanel();
+    }, true);
+    document.body.appendChild(bd);
+    return bd;
+  }
+
+  function closeProfilePanel() {
+    if (!profileOpen && !document.body.classList.contains('duawa-profile-open')) return;
+    profileOpen = false;
+    document.body.classList.remove('duawa-profile-open');
+    var pDrawer = document.querySelector('[data-duawa-profile-drawer="1"]');
+    if (pDrawer) {
+      var backBtn = pDrawer.querySelector('button[aria-label*="Kembali" i], button[aria-label*="Back" i], [role="button"][aria-label*="Kembali" i], [role="button"][aria-label*="Back" i]');
+      if (backBtn) {
+        try { backBtn.click(); } catch (e) {}
+      } else {
+        try {
+          pDrawer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
+        } catch (e) {}
+      }
+    } else {
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
+      } catch (e) {}
+    }
+    setTimeout(function () { updateLayout(true); }, 40);
+  }
+
   function closeSearchDrawerElement(drawerEl) {
     var scope = drawerEl || document.querySelector('[data-duawa-search-drawer="1"]');
     if (!scope || !scope.isConnected) return;
@@ -902,11 +974,7 @@
       return true;
     }
     if (profileOpen) {
-      profileOpen = false;
-      try {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true }));
-      } catch (e) {}
-      updateLayout(true);
+      closeProfilePanel();
       return true;
     }
     var mainEl = document.getElementById('main');
@@ -966,11 +1034,20 @@
       return;
     }
 
-    if (profileOpen && target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]')) {
-      profileOpen = false;
-      document.body.classList.remove('duawa-profile-open');
-      setTimeout(function () { updateLayout(true); }, 60);
-      return;
+    if (profileOpen) {
+      var pDrawerNow = document.querySelector('[data-duawa-profile-drawer="1"]');
+      var pBtnNow = document.getElementById('duawa-profile-btn');
+      var clickedBackInProfile = target.closest('[aria-label*="Kembali" i], [aria-label*="Back" i]');
+      if (clickedBackInProfile && (!pDrawerNow || pDrawerNow.contains(target))) {
+        closeProfilePanel();
+        return;
+      }
+      if (pDrawerNow && !pDrawerNow.contains(target) && (!pBtnNow || !pBtnNow.contains(target))) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeProfilePanel();
+        return;
+      }
     }
 
     var sideEl = document.getElementById('side');
