@@ -144,10 +144,14 @@
       '  left: auto !important;',
       '  width: 50vw !important;',
       '  max-width: 50vw !important;',
-      '  min-width: 170px !important;',
+      '  min-width: 0 !important;',
       '  height: 100% !important;',
       '  flex: none !important;',
       '  z-index: 9995 !important;',
+      '  margin: 0 !important;',
+      '  padding: 0 !important;',
+      '  transform: none !important;',
+      '  background-color: var(--duawa-panel-bg, #111b21) !important;',
       '  overflow-y: auto !important;',
       '  overflow-x: hidden !important;',
       '  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35) !important;',
@@ -167,22 +171,92 @@
       '  right: auto !important;',
       '  width: 50vw !important;',
       '  max-width: 50vw !important;',
-      '  min-width: 170px !important;',
+      '  min-width: 0 !important;',
       '  height: 100% !important;',
       '  flex: none !important;',
       '  z-index: 9995 !important;',
+      '  margin: 0 !important;',
+      '  padding: 0 !important;',
+      '  transform: none !important;',
+      '  background-color: var(--duawa-panel-bg, #111b21) !important;',
       '  overflow-y: auto !important;',
       '  overflow-x: hidden !important;',
       '  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35) !important;',
       '  box-sizing: border-box !important;',
       '}',
-      '[data-duawa-newchat-drawer="1"] header,',
-      '[data-duawa-newchat-drawer="1"] input,',
-      '[data-duawa-newchat-drawer="1"] [role="listitem"],',
-      '[data-duawa-newchat-drawer="1"] [role="row"] {',
+      '[data-duawa-profile-drawer="1"] > div,',
+      '[data-duawa-profile-drawer="1"] > section,',
+      '[data-duawa-profile-drawer="1"] > span,',
+      '[data-duawa-newchat-drawer="1"] > div,',
+      '[data-duawa-newchat-drawer="1"] > section,',
+      '[data-duawa-newchat-drawer="1"] > span {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  left: 0 !important;',
+      '  right: 0 !important;',
+      '  margin-left: 0 !important;',
+      '  margin-right: 0 !important;',
+      '  transform: none !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] > div:only-child,',
+      '[data-duawa-profile-drawer="1"] > section:only-child,',
+      '[data-duawa-profile-drawer="1"] > span:only-child,',
+      '[data-duawa-profile-drawer="1"] > div:only-child > div:only-child,',
+      '[data-duawa-profile-drawer="1"] > span:only-child > div:only-child,',
+      '[data-duawa-newchat-drawer="1"] > div:only-child,',
+      '[data-duawa-newchat-drawer="1"] > section:only-child,',
+      '[data-duawa-newchat-drawer="1"] > span:only-child,',
+      '[data-duawa-newchat-drawer="1"] > div:only-child > div:only-child,',
+      '[data-duawa-newchat-drawer="1"] > span:only-child > div:only-child {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  min-height: 100% !important;',
+      '  left: 0 !important;',
+      '  right: 0 !important;',
+      '  margin-left: 0 !important;',
+      '  margin-right: 0 !important;',
+      '  transform: none !important;',
+      '  background-color: var(--duawa-panel-bg, #111b21) !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] header,',
+      '[data-duawa-newchat-drawer="1"] header {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  padding-left: 8px !important;',
+      '  padding-right: 8px !important;',
+      '  gap: 6px !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] *,',
+      '[data-duawa-newchat-drawer="1"] * {',
       '  min-width: 0 !important;',
       '  max-width: 100% !important;',
       '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] img,',
+      '[data-duawa-newchat-drawer="1"] img {',
+      '  max-width: 100% !important;',
+      '  object-fit: cover !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] span,',
+      '[data-duawa-profile-drawer="1"] p,',
+      '[data-duawa-profile-drawer="1"] h1,',
+      '[data-duawa-profile-drawer="1"] h2,',
+      '[data-duawa-profile-drawer="1"] h3,',
+      '[data-duawa-newchat-drawer="1"] span,',
+      '[data-duawa-newchat-drawer="1"] p {',
+      '  overflow-wrap: anywhere !important;',
+      '  word-break: break-word !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] [data-duawa-fit-avatar="1"] {',
+      '  width: min(124px, calc(50vw - 28px)) !important;',
+      '  height: min(124px, calc(50vw - 28px)) !important;',
+      '  min-width: 0 !important;',
+      '  min-height: 0 !important;',
       '}',
       '#side, #main {',
       '  width: 100% !important;',
@@ -367,7 +441,7 @@
   document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer], [data-duawa-fit-avatar]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
@@ -377,6 +451,7 @@
       marked[i].removeAttribute('data-duawa-search-drawer');
       marked[i].removeAttribute('data-duawa-profile-drawer');
       marked[i].removeAttribute('data-duawa-newchat-drawer');
+      marked[i].removeAttribute('data-duawa-fit-avatar');
     }
   }
 
@@ -453,6 +528,69 @@
       node = parent;
     }
     return null;
+  }
+
+  function isTransparentColor(c) {
+    if (!c || c === 'transparent') return true;
+    return /^rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0(?:\.0+)?\s*\)$/i.test(c.trim());
+  }
+
+  function syncPanelThemeBg(sideEl) {
+    var sources = [];
+    if (sideEl) {
+      sources.push(sideEl);
+      var sideHdr = sideEl.querySelector('header');
+      if (sideHdr) sources.push(sideHdr);
+    }
+    var appEl = document.getElementById('app');
+    if (appEl) sources.push(appEl);
+    sources.push(document.body);
+    for (var i = 0; i < sources.length; i++) {
+      var bg = window.getComputedStyle(sources[i]).backgroundColor;
+      if (!isTransparentColor(bg)) {
+        document.documentElement.style.setProperty('--duawa-panel-bg', bg);
+        return;
+      }
+    }
+    document.documentElement.style.setProperty('--duawa-panel-bg', '#111b21');
+  }
+
+  function findOutermostDrawerBox(cand, sideEl, sidePane, root) {
+    if (!cand) return null;
+    var cur = cand;
+    var best = null;
+    while (cur && cur !== document.body && cur.id !== 'app') {
+      if (cur === sideEl || cur === sidePane || cur === root) break;
+      if (cur.contains(sideEl) || (cur.querySelector && cur.querySelector('#pane-side, #main'))) break;
+      if (cur.tagName !== 'HEADER' && cur.tagName !== 'BUTTON' && cur.tagName !== 'IMG' && cur.tagName !== 'SVG') {
+        best = cur;
+      }
+      cur = cur.parentElement;
+    }
+    return best || cand;
+  }
+
+  function fitDrawerAvatars(drawerEl) {
+    if (!drawerEl || !drawerEl.querySelectorAll) return;
+    var maxW = Math.max(120, Math.round(window.innerWidth * 0.5) - 24);
+    var imgs = drawerEl.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      var r = img.getBoundingClientRect();
+      if (r.width >= 96 && r.height >= 96 && Math.abs(r.width - r.height) <= 24) {
+        img.setAttribute('data-duawa-fit-avatar', '1');
+        var wrap = img.parentElement;
+        while (wrap && wrap !== drawerEl) {
+          var wr = wrap.getBoundingClientRect();
+          if (wr.width >= 96 && wr.width <= maxW + 120 && Math.abs(wr.width - wr.height) <= 28) {
+            wrap.setAttribute('data-duawa-fit-avatar', '1');
+            wrap = wrap.parentElement;
+          } else {
+            break;
+          }
+        }
+      }
+    }
   }
 
   function findRailProfileButton() {
@@ -850,24 +988,33 @@
 
         // Biarkan daftar chat tetap terlihat redup di belakang panel profil (kanan 1/2) atau chat baru (kiri 1/2)
         if (!inChat && (profileOpen || newChatOpen)) {
+          syncPanelThemeBg(sideEl);
           ensureProfileBackdrop();
         }
         if (profileDrawerChild) {
           info.sidePane.setAttribute('data-duawa-pane', 'active');
+          fitDrawerAvatars(profileDrawerChild);
         } else if (!inChat && profileOpen) {
-          // Fallback: jika WhatsApp Web memasang panel profil sebagai overlay terpisah di dalam sidePane atau root
+          // Fallback: telusuri ke wadah terluar drawer profil (bukan inner div[style] kecil yang membuat tampilan terpotong)
           info.sidePane.setAttribute('data-duawa-pane', 'active');
-          var allPossible = document.querySelectorAll('[data-testid*="drawer-left"], [aria-label*="Profil" i], [aria-label*="Profile" i]');
-          for (var pf = 0; pf < allPossible.length; pf++) {
-            var cand = allPossible[pf];
-            if (cand.id === 'duawa-profile-btn' || cand.closest('#duawa-profile-btn') || cand.closest('[data-duawa-rail="1"]') || cand.closest('#main') || cand.closest('#pane-side')) continue;
-            var box = cand.closest('div[style], section, aside') || cand;
-            if (box && box !== info.sidePane && box !== root && box !== document.body && box.id !== 'app' && !box.contains(sideEl) && !box.querySelector('#pane-side')) {
-              var boxRect = box.getBoundingClientRect();
-              if (boxRect.height >= 160 || (box.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1) {
-                box.setAttribute('data-duawa-profile-drawer', '1');
-                profileDrawerChild = box;
-                break;
+          var profileSelectors = [
+            '[data-testid*="drawer-left"], [aria-label*="Profil" i], [aria-label*="Profile" i]',
+            'button[aria-label*="Kembali" i], button[aria-label*="Back" i], [role="button"][aria-label*="Kembali" i], [role="button"][aria-label*="Back" i]'
+          ];
+          for (var ps = 0; ps < profileSelectors.length && !profileDrawerChild; ps++) {
+            var allPossible = document.querySelectorAll(profileSelectors[ps]);
+            for (var pf = 0; pf < allPossible.length; pf++) {
+              var cand = allPossible[pf];
+              if (cand.id === 'duawa-profile-btn' || cand.id === 'duawa-mobile-back' || cand.closest('#duawa-profile-btn') || cand.closest('[data-duawa-rail="1"]') || cand.closest('#main') || cand.closest('#pane-side')) continue;
+              var box = findOutermostDrawerBox(cand, sideEl, info.sidePane, root);
+              if (box && box !== info.sidePane && box !== sideEl && box !== root && box !== document.body && box.id !== 'app' && !box.contains(sideEl) && !box.querySelector('#pane-side, #main')) {
+                var boxRect = box.getBoundingClientRect();
+                if (boxRect.height >= 160 || (box.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1 || box.querySelector('header')) {
+                  box.setAttribute('data-duawa-profile-drawer', '1');
+                  profileDrawerChild = box;
+                  fitDrawerAvatars(box);
+                  break;
+                }
               }
             }
           }
@@ -876,25 +1023,16 @@
         if (newChatDrawerChild) {
           info.sidePane.setAttribute('data-duawa-pane', 'active');
         } else if (!inChat && newChatOpen) {
-          // Fallback: jika WhatsApp Web memasang panel Chat Baru di dalam sidePane atau sebagai overlay terpisah
+          // Fallback: telusuri ke wadah terluar drawer Chat Baru di dalam sidePane atau root
           info.sidePane.setAttribute('data-duawa-pane', 'active');
           var ncPossible = document.querySelectorAll('[data-testid*="drawer-left"], [aria-label*="Kembali" i], [aria-label*="Back" i], [aria-label*="Chat baru" i], [aria-label*="New chat" i], [aria-label*="Obrolan baru" i]');
           for (var nc = 0; nc < ncPossible.length; nc++) {
             var ncCand = ncPossible[nc];
             if (ncCand.id === 'duawa-mobile-back' || ncCand.id === 'duawa-profile-btn' || ncCand.closest('#duawa-profile-btn') || ncCand.closest('[data-duawa-rail="1"]') || ncCand.closest('#main') || ncCand.closest('#pane-side')) continue;
-            var ncBox = ncCand.closest('div[style], section, aside') || ncCand;
-            // Jika hanya tombol kembali di dalam header tanpa div[style] pembungkus, naik ke saudara non-pane-side terdekat
-            if (ncBox === ncCand || (ncBox.tagName === 'HEADER' && ncBox.parentElement)) {
-              var up = ncBox;
-              while (up && up.parentElement && up.parentElement !== sideEl && up.parentElement !== info.sidePane && up.parentElement !== root && up.parentElement !== document.body && up.parentElement.id !== 'app') {
-                if (up.parentElement.querySelector('#pane-side')) break;
-                up = up.parentElement;
-              }
-              ncBox = up;
-            }
-            if (ncBox && ncBox !== info.sidePane && ncBox !== sideEl && ncBox !== root && ncBox !== document.body && ncBox.id !== 'app' && !ncBox.contains(sideEl) && !ncBox.querySelector('#pane-side')) {
+            var ncBox = findOutermostDrawerBox(ncCand, sideEl, info.sidePane, root);
+            if (ncBox && ncBox !== info.sidePane && ncBox !== sideEl && ncBox !== root && ncBox !== document.body && ncBox.id !== 'app' && !ncBox.contains(sideEl) && !ncBox.querySelector('#pane-side, #main')) {
               var ncRect = ncBox.getBoundingClientRect();
-              if (ncRect.height >= 160 || (ncBox.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1) {
+              if (ncRect.height >= 160 || (ncBox.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1 || ncBox.querySelector('header')) {
                 ncBox.setAttribute('data-duawa-newchat-drawer', '1');
                 newChatDrawerChild = ncBox;
                 break;
