@@ -219,9 +219,9 @@ jobs:
             exit 1
           fi
 
-          NOTES="DuaWA v1.27.0 (Android) & v1.0.0 (Windows PC)."
+          NOTES="DuaWA v1.28.0 (Android) & v1.0.0 (Windows PC)."
           if [ "$APK_OK" = "success" ]; then
-            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan panel profil & Chat Baru agar tidak terpotong di bawah, menyembunyikan kartu promo Unduh WhatsApp di panel profil, serta menjaga daftar kontak Chat Baru tetap tampil dan bisa di-scroll). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
+            NOTES="${NOTES} Android APK: DuaWA-debug.apk (perbaikan pemotongan bawah panel Profil & Chat Baru dengan scroll penuh otomatis, menyembunyikan kartu promo Unduh WhatsApp yang terlambat dimuat, serta merapikan jarak header dari tombol refresh tengah). Sumber Keystore: ${KS_SOURCE} | SHA-256 APK: ${CERT_SHA}."
           fi
           if [ "$WIN_OK" = "success" ]; then
             NOTES="${NOTES} Windows PC: DuaWA-Setup.exe (installer), DuaWA-Portable.exe (tanpa instal), dan DuaWA-Portable-NoBlock.zip (launcher Edge/Chrome resmi — aman dari blokir Smart App Control)."

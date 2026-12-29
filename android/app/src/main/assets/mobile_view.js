@@ -132,8 +132,7 @@
       '}',
       '[data-duawa-profile-drawer="1"],',
       '[data-duawa-profile-drawer="1"][data-duawa-pane="active"] {',
-      '  display: flex !important;',
-      '  flex-direction: column !important;',
+      '  display: block !important;',
       '  visibility: visible !important;',
       '  opacity: 1 !important;',
       '  pointer-events: auto !important;',
@@ -145,15 +144,15 @@
       '  width: 50vw !important;',
       '  max-width: 50vw !important;',
       '  min-width: 0 !important;',
-      '  height: 100% !important;',
       '  flex: none !important;',
       '  z-index: 9995 !important;',
       '  margin: 0 !important;',
-      '  padding: 0 !important;',
+      '  padding: 0 0 56px 0 !important;',
       '  transform: none !important;',
       '  background-color: var(--duawa-panel-bg, #111b21) !important;',
       '  overflow-y: auto !important;',
       '  overflow-x: hidden !important;',
+      '  -webkit-overflow-scrolling: touch !important;',
       '  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35) !important;',
       '  box-sizing: border-box !important;',
       '}',
@@ -172,17 +171,20 @@
       '  width: 50vw !important;',
       '  max-width: 50vw !important;',
       '  min-width: 0 !important;',
-      '  height: 100% !important;',
       '  flex: none !important;',
       '  z-index: 9995 !important;',
       '  margin: 0 !important;',
       '  padding: 0 !important;',
       '  transform: none !important;',
       '  background-color: var(--duawa-panel-bg, #111b21) !important;',
-      '  overflow-y: auto !important;',
-      '  overflow-x: hidden !important;',
+      '  overflow: hidden !important;',
       '  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35) !important;',
       '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-newchat-drawer="1"][data-duawa-nc-fallback-scroll="1"] {',
+      '  overflow-y: auto !important;',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '  padding-bottom: 56px !important;',
       '}',
       '[data-duawa-promo-hidden="1"] {',
       '  display: none !important;',
@@ -190,6 +192,29 @@
       '[data-duawa-profile-drawer="1"] > div,',
       '[data-duawa-profile-drawer="1"] > section,',
       '[data-duawa-profile-drawer="1"] > span,',
+      '[data-duawa-profile-drawer="1"] > div > div,',
+      '[data-duawa-profile-drawer="1"] > span > div {',
+      '  width: 100% !important;',
+      '  max-width: 100% !important;',
+      '  min-width: 0 !important;',
+      '  height: auto !important;',
+      '  max-height: none !important;',
+      '  overflow-y: visible !important;',
+      '  overflow-x: hidden !important;',
+      '  flex: none !important;',
+      '  left: 0 !important;',
+      '  right: 0 !important;',
+      '  margin-left: 0 !important;',
+      '  margin-right: 0 !important;',
+      '  transform: none !important;',
+      '  box-sizing: border-box !important;',
+      '}',
+      '[data-duawa-profile-drawer="1"] [data-duawa-profile-flow="1"] {',
+      '  height: auto !important;',
+      '  max-height: none !important;',
+      '  overflow-y: visible !important;',
+      '  flex: none !important;',
+      '}',
       '[data-duawa-newchat-drawer="1"] > div,',
       '[data-duawa-newchat-drawer="1"] > section,',
       '[data-duawa-newchat-drawer="1"] > span {',
@@ -203,36 +228,27 @@
       '  transform: none !important;',
       '  box-sizing: border-box !important;',
       '}',
-      '[data-duawa-profile-drawer="1"] > div:only-child,',
-      '[data-duawa-profile-drawer="1"] > section:only-child,',
-      '[data-duawa-profile-drawer="1"] > span:only-child,',
-      '[data-duawa-newchat-drawer="1"] > div:only-child,',
-      '[data-duawa-newchat-drawer="1"] > section:only-child,',
-      '[data-duawa-newchat-drawer="1"] > span:only-child {',
-      '  width: 100% !important;',
-      '  max-width: 100% !important;',
-      '  min-width: 0 !important;',
+      '[data-duawa-newchat-drawer="1"] [data-duawa-nc-flex="1"] {',
+      '  display: flex !important;',
+      '  flex-direction: column !important;',
+      '  flex: 1 1 auto !important;',
+      '  min-height: 0 !important;',
       '  height: 100% !important;',
       '  max-height: 100% !important;',
-      '  min-height: 0 !important;',
-      '  flex: 1 1 auto !important;',
-      '  left: 0 !important;',
-      '  right: 0 !important;',
-      '  margin-left: 0 !important;',
-      '  margin-right: 0 !important;',
+      '  overflow: hidden !important;',
+      '  width: 100% !important;',
       '  box-sizing: border-box !important;',
       '}',
-      '[data-duawa-profile-drawer="1"] > div:only-child > div:only-child,',
-      '[data-duawa-profile-drawer="1"] > span:only-child > div:only-child,',
-      '[data-duawa-newchat-drawer="1"] > div:only-child > div:only-child,',
-      '[data-duawa-newchat-drawer="1"] > span:only-child > div:only-child {',
-      '  width: 100% !important;',
-      '  max-width: 100% !important;',
-      '  min-width: 0 !important;',
-      '  height: 100% !important;',
-      '  max-height: 100% !important;',
+      '[data-duawa-newchat-drawer="1"] [data-duawa-nc-scroll="1"] {',
+      '  flex: 1 1 0% !important;',
       '  min-height: 0 !important;',
-      '  flex: 1 1 auto !important;',
+      '  height: auto !important;',
+      '  max-height: none !important;',
+      '  overflow-y: auto !important;',
+      '  overflow-x: hidden !important;',
+      '  -webkit-overflow-scrolling: touch !important;',
+      '  padding-bottom: 56px !important;',
+      '  width: 100% !important;',
       '  box-sizing: border-box !important;',
       '}',
       '[data-duawa-profile-drawer="1"] header,',
@@ -245,12 +261,12 @@
       '  box-sizing: border-box !important;',
       '}',
       '[data-duawa-profile-drawer="1"] header {',
-      '  padding-left: 18px !important;',
+      '  padding-left: 28px !important;',
       '  padding-right: 8px !important;',
       '}',
       '[data-duawa-newchat-drawer="1"] header {',
       '  padding-left: 8px !important;',
-      '  padding-right: 22px !important;',
+      '  padding-right: 28px !important;',
       '}',
       '[data-duawa-profile-drawer="1"] *,',
       '[data-duawa-newchat-drawer="1"] * {',
@@ -274,19 +290,11 @@
       '  word-break: break-word !important;',
       '}',
       '[data-duawa-profile-drawer="1"] [data-duawa-fit-avatar="1"] {',
-      '  width: min(108px, calc(50vw - 32px)) !important;',
-      '  height: min(108px, calc(50vw - 32px)) !important;',
+      '  width: min(104px, calc(50vw - 36px)) !important;',
+      '  height: min(104px, calc(50vw - 36px)) !important;',
       '  min-width: 0 !important;',
       '  min-height: 0 !important;',
       '  flex-shrink: 0 !important;',
-      '}',
-      '[data-duawa-profile-drawer="1"],',
-      '[data-duawa-newchat-drawer="1"] {',
-      '  -webkit-overflow-scrolling: touch !important;',
-      '}',
-      '[data-duawa-profile-drawer="1"] [style*="overflow"],',
-      '[data-duawa-newchat-drawer="1"] [style*="overflow"] {',
-      '  -webkit-overflow-scrolling: touch !important;',
       '}',
       '#side, #main {',
       '  width: 100% !important;',
@@ -471,7 +479,7 @@
   document.addEventListener('touchmove', onAnyScroll, { capture: true, passive: true });
 
   function clearMarkers() {
-    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer], [data-duawa-fit-avatar], [data-duawa-promo-hidden]');
+    var marked = document.querySelectorAll('[data-duawa-pane], [data-duawa-root], [data-duawa-flex-root], [data-duawa-rail], [data-duawa-active-chain], [data-duawa-search-drawer], [data-duawa-profile-drawer], [data-duawa-newchat-drawer], [data-duawa-fit-avatar], [data-duawa-promo-hidden], [data-duawa-profile-flow], [data-duawa-nc-flex], [data-duawa-nc-scroll], [data-duawa-nc-fallback-scroll]');
     for (var i = 0; i < marked.length; i++) {
       marked[i].removeAttribute('data-duawa-pane');
       marked[i].removeAttribute('data-duawa-root');
@@ -483,6 +491,10 @@
       marked[i].removeAttribute('data-duawa-newchat-drawer');
       marked[i].removeAttribute('data-duawa-fit-avatar');
       marked[i].removeAttribute('data-duawa-promo-hidden');
+      marked[i].removeAttribute('data-duawa-profile-flow');
+      marked[i].removeAttribute('data-duawa-nc-flex');
+      marked[i].removeAttribute('data-duawa-nc-scroll');
+      marked[i].removeAttribute('data-duawa-nc-fallback-scroll');
     }
   }
 
@@ -609,19 +621,88 @@
       if (el === drawerEl) continue;
       if (el.getAttribute('data-duawa-promo-hidden') === '1') continue;
       var txt = (el.textContent || '').trim();
-      if (txt.length < 15 || txt.length > 420) continue;
+      if (txt.length < 15 || txt.length > 800) continue;
       if (!/(unduh whatsapp|download whatsapp|get whatsapp for)/i.test(txt)) continue;
-      if (el.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img')) continue;
-      var rect = el.getBoundingClientRect();
-      if (rect.height < 60) continue;
+      if (el.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img[src*="pps.whatsapp.net"], img[src*="blob:"]')) continue;
       var card = el;
       while (card.parentElement && card.parentElement !== drawerEl) {
         var parent = card.parentElement;
-        if (parent.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img')) break;
-        if ((parent.textContent || '').trim().length > 520) break;
+        if (parent.querySelector('header, input, textarea, [contenteditable="true"], [role="listitem"], [role="row"], img[src*="pps.whatsapp.net"], img[src*="blob:"]')) break;
+        if ((parent.textContent || '').trim().length > 900) break;
         card = parent;
       }
       card.setAttribute('data-duawa-promo-hidden', '1');
+    }
+  }
+
+  function relaxProfileInnerClipping(drawerEl) {
+    if (!drawerEl || !drawerEl.querySelectorAll) return;
+    // Lepas overflow:hidden / height tetap pada pembungkus isi profil agar foto & detail bawah tidak pernah terpotong
+    var els = drawerEl.querySelectorAll('div, section, span');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.getAttribute('data-duawa-fit-avatar') === '1' || el.getAttribute('data-duawa-promo-hidden') === '1') continue;
+      if (el.closest('[data-duawa-fit-avatar="1"]') || el.closest('header') || el.closest('button')) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.overflowY === 'hidden' || cs.overflowY === 'clip' || cs.overflowY === 'auto' || cs.overflowY === 'scroll') {
+        var rect = el.getBoundingClientRect();
+        if (rect.width >= 100 && (el.scrollHeight > el.clientHeight + 8 || rect.height >= 120)) {
+          if (el.querySelector('img[src*="pps.whatsapp.net"], img[src*="blob:"], [data-duawa-fit-avatar="1"]') || /what's happening|info|nama|about|name/i.test((el.textContent || '').slice(0, 260))) {
+            el.setAttribute('data-duawa-profile-flow', '1');
+          }
+        }
+      }
+    }
+  }
+
+  function fixNewChatScrollLayout(drawerEl) {
+    if (!drawerEl || !drawerEl.querySelectorAll) return;
+    var scrollEl = null;
+    var all = drawerEl.querySelectorAll('div, section, ul');
+    var bestScore = -1;
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el === drawerEl || el.closest('header')) continue;
+      var cs = window.getComputedStyle(el);
+      var isScrollable = cs.overflowY === 'auto' || cs.overflowY === 'scroll' || el.getAttribute('role') === 'list';
+      if (!isScrollable) continue;
+      var hasRows = el.querySelectorAll('[role="listitem"], [role="row"], [role="option"], [data-testid*="cell-frame"]').length;
+      var score = hasRows * 10 + (el.scrollHeight > 120 ? 5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        scrollEl = el;
+      }
+    }
+    if (scrollEl) {
+      drawerEl.removeAttribute('data-duawa-nc-fallback-scroll');
+      scrollEl.setAttribute('data-duawa-nc-scroll', '1');
+      var cur = scrollEl.parentElement;
+      while (cur && cur !== drawerEl) {
+        cur.setAttribute('data-duawa-nc-flex', '1');
+        cur = cur.parentElement;
+      }
+      try {
+        scrollEl.dispatchEvent(new Event('scroll'));
+      } catch (e) {}
+    } else {
+      drawerEl.setAttribute('data-duawa-nc-fallback-scroll', '1');
+    }
+  }
+
+  function refreshOpenSidePanelHelpers() {
+    if (profileOpen) {
+      var pDrawer = document.querySelector('[data-duawa-profile-drawer="1"]');
+      if (pDrawer) {
+        hidePromoCardsInDrawer(pDrawer);
+        fitDrawerAvatars(pDrawer);
+        relaxProfileInnerClipping(pDrawer);
+      }
+    }
+    if (newChatOpen) {
+      var ncDrawer = document.querySelector('[data-duawa-newchat-drawer="1"]');
+      if (ncDrawer) {
+        fixNewChatScrollLayout(ncDrawer);
+      }
     }
   }
 
@@ -874,6 +955,8 @@
         setTimeout(function () { updateLayout(true); }, 60);
         setTimeout(function () { updateLayout(true); }, 220);
         setTimeout(function () { updateLayout(true); }, 450);
+        setTimeout(function () { refreshOpenSidePanelHelpers(); }, 950);
+        setTimeout(function () { refreshOpenSidePanelHelpers(); }, 1600);
       } else {
         var hdr = findChatsHeader(document.getElementById('side'), null) || document;
         var hdrBtns = hdr.querySelectorAll('button, [role="button"]');
@@ -949,6 +1032,9 @@
     var nextKey = (sideEl ? 'S' : '-') + (mainEl ? 'M' : '-') + (inChat ? 'C' : 'L') + (profileOpen ? 'P' : '-') + (newChatOpen ? 'N' : '-') + (searchOpen ? 'F' : '-') + (searchSuppressed ? 'X' : '-') + drawerHint + '|' + (mainEl && mainEl.parentElement ? mainEl.parentElement.children.length : 0);
 
     if (!force && nextKey === lastLayoutKey && hasFlexRoot && hasBack && hasProfile) {
+      if (profileOpen || newChatOpen) {
+        refreshOpenSidePanelHelpers();
+      }
       return;
     }
     lastLayoutKey = nextKey;
@@ -1050,6 +1136,7 @@
           info.sidePane.setAttribute('data-duawa-pane', 'active');
           hidePromoCardsInDrawer(profileDrawerChild);
           fitDrawerAvatars(profileDrawerChild);
+          relaxProfileInnerClipping(profileDrawerChild);
         } else if (!inChat && profileOpen) {
           // Fallback: telusuri ke wadah terluar drawer profil (bukan inner div[style] kecil yang membuat tampilan terpotong)
           info.sidePane.setAttribute('data-duawa-pane', 'active');
@@ -1070,6 +1157,7 @@
                   profileDrawerChild = box;
                   hidePromoCardsInDrawer(box);
                   fitDrawerAvatars(box);
+                  relaxProfileInnerClipping(box);
                   break;
                 }
               }
@@ -1079,6 +1167,7 @@
 
         if (newChatDrawerChild) {
           info.sidePane.setAttribute('data-duawa-pane', 'active');
+          fixNewChatScrollLayout(newChatDrawerChild);
         } else if (!inChat && newChatOpen) {
           // Fallback: telusuri ke wadah terluar drawer Chat Baru di dalam sidePane atau root
           info.sidePane.setAttribute('data-duawa-pane', 'active');
@@ -1092,6 +1181,7 @@
               if (ncRect.height >= 160 || (ncBox.getAttribute('data-testid') || '').indexOf('drawer-left') !== -1 || ncBox.querySelector('header')) {
                 ncBox.setAttribute('data-duawa-newchat-drawer', '1');
                 newChatDrawerChild = ncBox;
+                fixNewChatScrollLayout(ncBox);
                 break;
               }
             }
@@ -1460,6 +1550,8 @@
           setTimeout(function () { updateLayout(true); }, 60);
           setTimeout(function () { updateLayout(true); }, 220);
           setTimeout(function () { updateLayout(true); }, 450);
+          setTimeout(function () { refreshOpenSidePanelHelpers(); }, 950);
+          setTimeout(function () { refreshOpenSidePanelHelpers(); }, 1600);
           return;
         }
       }
@@ -1594,14 +1686,27 @@
   document.addEventListener('pointerdown', guardOutsideProfileEvent, true);
   document.addEventListener('mousedown', guardOutsideProfileEvent, true);
 
+  var drawerHelperTimer = null;
+  function scheduleDrawerHelperRefresh() {
+    if (isScrolling || drawerHelperTimer) return;
+    drawerHelperTimer = setTimeout(function () {
+      drawerHelperTimer = null;
+      if (!isScrolling && (profileOpen || newChatOpen)) {
+        refreshOpenSidePanelHelpers();
+      }
+    }, 140);
+  }
+
   // Optimasi hanya node gambar baru & hindari memicu reflow layout berulang saat scroll
   var observer = new MutationObserver(function (mutations) {
     var structuralChange = false;
+    var hasElementAdded = false;
     for (var i = 0; i < mutations.length; i++) {
       var added = mutations[i].addedNodes;
       for (var j = 0; j < added.length; j++) {
         var n = added[j];
         if (n.nodeType !== 1) continue;
+        hasElementAdded = true;
         if (n.tagName === 'IMG') {
           markImageAttrs(n);
           continue;
@@ -1620,6 +1725,8 @@
     }
     if (structuralChange) {
       scheduleUpdate(false);
+    } else if (hasElementAdded && (profileOpen || newChatOpen)) {
+      scheduleDrawerHelperRefresh();
     }
   });
   observer.observe(document.body, { childList: true, subtree: true });
